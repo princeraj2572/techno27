@@ -1,7 +1,7 @@
 .scene { --scene-height: max(700px,calc(100vh - var(--public-header-offset,0px))); --scene-height: max(700px,calc(100dvh - var(--public-header-offset,0px))); position: relative; min-height: var(--scene-height); background: #b90d08 url('/images/login/collage-compact.webp') center / cover no-repeat; overflow-x: clip; color: #261a15; }
 :global(div.min-h-screen):has(> .scene) { min-height: 0; }
-.scene { isolation: isolate; background: #b90d08; }
-.scene::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url('/images/login/collage-compact.webp') center / cover no-repeat; filter: blur(24px); pointer-events: none; }
+/* beyond the artwork's edges: the same red fabric, cut from the artwork (fabric.webp) and tiled at its scale */
+.scene { isolation: isolate; background: #cc0403 url('/images/login/fabric.webp') center / calc(var(--scene-height) * 400 / 941) auto repeat; }
 .artboard { position: relative; width: calc(var(--scene-height) * 16 / 9); height: var(--scene-height); left: 50%; transform: translateX(-50%); }
 .art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
 .content { position: absolute; left: 39%; top: 36%; width: 20.5%; padding: 0 6px; }
