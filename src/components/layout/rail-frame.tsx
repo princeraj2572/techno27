@@ -131,7 +131,8 @@ export default function RailFrame({ area, user, children }: { area: Area; user: 
   const overflow = [...items.slice(4)];
 
   return (
-    <div className={`flex min-h-[calc(100dvh-4rem)] bg-[#f6efdf] ${sans.className}`}>
+    // data-keep-nav: dashboards keep the top menu fixed (globals.css), the rail below is pinned under it
+    <div data-keep-nav="" className={`flex min-h-[calc(100dvh-4rem)] bg-[#f6efdf] ${sans.className}`}>
       {/* desktop / tablet rail */}
       <aside
         className="sticky top-16 hidden h-[calc(100dvh-4rem)] shrink-0 flex-col overflow-hidden border-r-[3px] py-3 transition-[width] duration-300 ease-out md:flex"

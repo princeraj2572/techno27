@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const STEP_VH = 70; // scroll distance per page flip, in % of the screen height
-const NAV = 64; // site navbar height (top-16)
+// Space the site menu takes at the top: 64px, or 0 on desktop where the menu auto-hides (globals.css).
+const OFFSET = "var(--public-header-offset, 64px)";
+const navOffset = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--public-header-offset")) || 0;
 const RIFFLE_MS = 7500; // length of the riffle that plays when you first reach the calendar
 
 // Desk calendar: on wide screens the departments stack in one pinned calendar and each scroll
@@ -46,7 +48,7 @@ export function DeptCalendar({ ids, names, tints, pages }: { ids: string[]; name
       fit = Math.min(1, (area.clientHeight - 28) / tallest);
     };
     const read = () => {
-      target = Math.max(0, Math.min(n - 1, (NAV - el.getBoundingClientRect().top) / (window.innerHeight * STEP_VH / 100)));
+      target = Math.max(0, Math.min(n - 1, (navOffset() - el.getBoundingClientRect().top) / (window.innerHeight * STEP_VH / 100)));
     };
     // How far page i has turned: 0 flat, 1 gone. Normally it turns between 10% and 90% of its scroll step
     // (a short rest on each page), eased in and out like paper. During the riffle `spread` widens each
@@ -109,7 +111,7 @@ export function DeptCalendar({ ids, names, tints, pages }: { ids: string[]; name
     const onScroll = () => {
       read();
       // start the riffle once the calendar is fully on screen (pinned under the navbar), when arriving at the start
-      if (!introDone && el.getBoundingClientRect().top <= NAV + 1) {
+      if (!introDone && el.getBoundingClientRect().top <= navOffset() + 1) {
         introDone = true;
         if (!reduce && target < 1) introStart = performance.now();
       }
@@ -126,7 +128,7 @@ export function DeptCalendar({ ids, names, tints, pages }: { ids: string[]; name
     const onLeave = () => { swayT = 0; peekT = 0; kick(); };
     measure();
     read();
-    introDone = el.getBoundingClientRect().top <= NAV + 1; // loaded already on the calendar: no riffle
+    introDone = el.getBoundingClientRect().top <= navOffset() + 1; // loaded already on the calendar: no riffle
     shown = introDone ? target : n - 1; // before the riffle, the pages wait turned over
     render(shown);
     setCurrent(Math.round(shown));
@@ -157,14 +159,14 @@ export function DeptCalendar({ ids, names, tints, pages }: { ids: string[]; name
   }
 
   return (
-    <div ref={track} className="cal-desk relative" style={{ height: `calc(${(n - 1) * STEP_VH + STEP_VH / 2}vh + 100vh - ${NAV}px)` }}>
+    <div ref={track} className="cal-desk relative" style={{ height: `calc(${(n - 1) * STEP_VH + STEP_VH / 2}vh + 100vh - ${OFFSET})` }}>
       {/* invisible anchors at the scroll position where each page is showing (menu links + "in view" tracking) */}
-      {ids.map((id, i) => <div key={id} id={id} aria-hidden className="absolute left-0 h-px w-px" style={{ top: `${i * STEP_VH}vh`, scrollMarginTop: NAV }} />)}
+      {ids.map((id, i) => <div key={id} id={id} aria-hidden className="absolute left-0 h-px w-px" style={{ top: `${i * STEP_VH}vh`, scrollMarginTop: OFFSET }} />)}
 
       {/* the wall behind the calendar takes a soft shade of the current department's colour */}
       <div
-        className="sticky top-16 flex h-[calc(100vh-4rem)] flex-col overflow-hidden transition-[background-color] duration-700"
-        style={{ ["--cal-bg" as string]: `color-mix(in srgb, ${tints[current]} 22%, #fff3d6)`, backgroundColor: "var(--cal-bg)", backgroundImage: "radial-gradient(rgba(58,8,8,.12) 1px, transparent 1px)", backgroundSize: "14px 14px" }}
+        className="sticky flex flex-col overflow-hidden transition-[background-color] duration-700"
+        style={{ top: OFFSET, height: `calc(100vh - ${OFFSET})`, ["--cal-bg" as string]: `color-mix(in srgb, ${tints[current]} 22%, #fff3d6)`, backgroundColor: "var(--cal-bg)", backgroundImage: "radial-gradient(rgba(58,8,8,.12) 1px, transparent 1px)", backgroundSize: "14px 14px" }}
       >
         <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-6 pb-3 pt-6 text-[#1a0f08]">
           <span className="border-2 border-black bg-[#f5c928] px-2.5 py-0.5 text-sm font-bold tracking-[0.2em] shadow-[2px_2px_0_0_#000] tabular-nums">
