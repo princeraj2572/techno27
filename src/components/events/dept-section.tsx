@@ -65,7 +65,7 @@ function PersonCard({ person, role, p }: { person: TeamMember; role: string; p: 
 
 // A department as a full-width section holding a horizontal poster card:
 // title panel on the left, the crew (2-3 people with photos + contact details) on the right.
-export function DeptSection({ dept, index, total, id }: { dept: Department; index: number; total: number; id: string }) {
+export function DeptSection({ dept, index, total }: { dept: Department; index: number; total: number }) {
   const f = DEPT_FLAVOR[dept.name];
   const p = POSTER_PALETTES[index % POSTER_PALETTES.length];
   const Icon = ICONS[f.icon] ?? Megaphone;
@@ -74,15 +74,15 @@ export function DeptSection({ dept, index, total, id }: { dept: Department; inde
 
   return (
     <section
-      id={id}
-      className="relative scroll-mt-28 overflow-hidden"
+      data-dept=""
+      className="relative overflow-clip"
       style={{ background: `linear-gradient(180deg, ${SECTION_BG[index % SECTION_BG.length]}, #fff3d6)` }}
     >
-      <div aria-hidden className="absolute inset-0 opacity-[0.16]" style={patternStyle(SECTION_PATTERN[index % SECTION_PATTERN.length], p.main)} />
+      <div aria-hidden data-dept-bg="" className="absolute inset-0 opacity-[0.16]" style={patternStyle(SECTION_PATTERN[index % SECTION_PATTERN.length], p.main)} />
 
-      <div className="relative mx-auto max-w-6xl px-6 py-12">
+      <div data-dept-inner="" className="relative mx-auto max-w-6xl px-6 py-12">
         {/* section header */}
-        <div className="mb-6 flex flex-wrap items-center gap-3 text-[#1a0f08]">
+        <div data-dept-head="" className="mb-6 flex flex-wrap items-center gap-3 text-[#1a0f08]">
           <span className="border-2 border-black bg-[#f5c928] px-2.5 py-0.5 text-sm font-bold tracking-[0.2em] shadow-[2px_2px_0_0_#000]">
             {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
           </span>
@@ -90,8 +90,20 @@ export function DeptSection({ dept, index, total, id }: { dept: Department; inde
           <span className="ml-auto text-xs font-bold uppercase tracking-[0.3em] opacity-60">{people.length} people</span>
         </div>
 
-        {/* horizontal card */}
-        <article className="group relative border-2 border-black p-2.5 shadow-[8px_8px_0_0_#000]" style={{ background: p.main, color: p.ink }}>
+        {/* calendar page: spiral rings on top (on desktop DeptCalendar stacks these and flips them) */}
+        <div className="relative pt-4">
+          <div aria-hidden data-dept-rings="" className="absolute inset-x-6 top-0 z-20 flex justify-around">
+            {Array.from({ length: 12 }, (_, k) => (
+              <span key={k} className={`relative h-8 w-3 rounded-full border-[3px] border-[#2b2b2b] bg-gradient-to-r from-[#9a9a9a] via-[#f2f2f2] to-[#8a8a8a] shadow-[1px_2px_0_rgba(0,0,0,.35)] ${k >= 6 ? "hidden sm:block" : ""}`} />
+            ))}
+          </div>
+        <article className="cal-page group relative border-2 border-black p-2.5 pt-6 shadow-[8px_8px_0_0_#000]" style={{ background: p.main, color: p.ink }}>
+          {/* punched holes the rings go through */}
+          <div aria-hidden data-dept-holes="" className="absolute inset-x-6 top-2 flex justify-around">
+            {Array.from({ length: 12 }, (_, k) => (
+              <span key={k} className={`h-2.5 w-3 rounded-full bg-[#1a0f08] ${k >= 6 ? "hidden sm:block" : ""}`} />
+            ))}
+          </div>
           <div className="relative overflow-hidden md:grid md:grid-cols-[21rem_1fr]" style={{ border: `2px solid ${p.line}` }}>
             {[["left-1.5 top-1.5"], ["right-1.5 top-1.5"], ["left-1.5 bottom-1.5"], ["right-1.5 bottom-1.5"]].map(([pos]) => (
               <Rosette key={pos} color={p.line} className={`z-10 ${pos}`} />
@@ -149,6 +161,7 @@ export function DeptSection({ dept, index, total, id }: { dept: Department; inde
             </div>
           </div>
         </article>
+        </div>
       </div>
     </section>
   );
