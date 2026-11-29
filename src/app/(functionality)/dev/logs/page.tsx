@@ -1,124 +1,90 @@
 export const dynamic = "force-dynamic";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Types } from "mongoose";
 import { getUser } from "@/features/users/user-actions";
 import { connectToDatabase } from "@/lib/mongodb";
 import { AuditLog } from "@/features/management/auditLog.model";
-import { Button } from "@/components/ui/button";
-import { FileText, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import { User } from "@/features/users/user.model";
+import { ACTIVITY_KINDS, ago, loadActivity } from "@/features/management/activity";
 import { TicketTitle } from "@/components/indie/gold-poster";
 
-async function getLogsPage(page: number, limit: number) {
-  await connectToDatabase();
-  const [logs, total] = await Promise.all([
-    AuditLog.find()
-      .sort({ timestamp: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .populate("performedBy", "fullName email")
-      .lean(),
-    AuditLog.countDocuments(),
-  ]);
-  return { logs: JSON.parse(JSON.stringify(logs)), total };
-}
+const RANGES: Record<string, { label: string; days: number }> = {
+  today: { label: "Today", days: 1 },
+  week: { label: "Last 7 days", days: 7 },
+  month: { label: "Last 30 days", days: 30 },
+};
+const LIMIT = 50;
+const select = "h-10 rounded-xl border-2 border-[#1c1812] bg-white px-3 text-sm text-[#1c1812]";
 
-export default async function DevLogsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ page?: string }>;
-}) {
+export default async function DevLogsPage({ searchParams }: { searchParams: Promise<{ page?: string; kind?: string; who?: string; range?: string }> }) {
   const user = await getUser();
   if (!user || user.role !== "DEV_ADMIN") redirect("/dashboard");
 
-  const { page: rawPage } = await searchParams;
-  const page = Math.max(1, parseInt(rawPage ?? "1"));
-  const limit = 50;
+  const { page: rawPage, kind = "", who = "", range = "" } = await searchParams;
+  const page = Math.max(1, parseInt(rawPage ?? "1", 10) || 1);
+  const since = RANGES[range] ? new Date(Date.now() - RANGES[range].days * 86_400_000) : undefined;
 
-  const { logs, total } = await getLogsPage(page, limit).catch(() => ({ logs: [], total: 0 }));
-  const totalPages = Math.ceil(total / limit);
+  await connectToDatabase();
+  const performerIds = (await AuditLog.distinct("performedBy")) as Types.ObjectId[];
+  const [people, { items, total }] = await Promise.all([
+    User.find({ _id: { $in: performerIds } }).select("fullName").sort({ fullName: 1 }).lean<{ _id: Types.ObjectId; fullName: string }[]>(),
+    loadActivity({ limit: LIMIT, skip: (page - 1) * LIMIT, actions: ACTIVITY_KINDS[kind]?.actions, who, since }),
+  ]);
+  const totalPages = Math.max(1, Math.ceil(total / LIMIT));
+  const filtered = Boolean(kind || who || range);
+  const pageHref = (p: number) => `/dev/logs?${new URLSearchParams(Object.entries({ kind, who, range, page: String(p) }).filter(([, v]) => v) as [string, string][])}`;
 
   return (
-    <div className="">
-      <div className="max-w-4xl mx-auto px-4 py-8 space-y-7">
-
-        {/* Header */}
-        <div className="flex items-center flex-wrap justify-between gap-x-4 gap-y-3">
-          <div>
-            <TicketTitle className="mb-2 text-3xl leading-[1.1] break-words sm:text-5xl">Audit Logs</TicketTitle>
-            <p className="text-xs text-slate-500 mt-0.5">{total} entries</p>
-          </div>
-        </div>
-
-        {/* Logs */}
-        <div className="space-y-2">
-          {logs.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-slate-100 py-12 text-center">
-              <FileText className="h-8 w-8 mx-auto mb-3 text-slate-200" />
-              <p className="text-sm font-medium text-slate-500">No audit logs yet</p>
-              <p className="text-xs text-slate-500 mt-1">Actions by admins will appear here</p>
-            </div>
-          ) : (
-            logs.map((log: {
-              _id: string;
-              action: string;
-              performedBy?: { fullName?: string; email?: string } | null;
-              targetType?: string;
-              reason?: string;
-              timestamp?: string;
-            }) => (
-              <div key={log._id} className="bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] border-l-[6px] border-l-[#0f6b63] rounded-2xl px-4 py-3.5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <code className="text-xs font-mono font-semibold text-[#0f6b63] bg-[#f6efdf] px-1.5 py-0.5 rounded">
-                        {log.action}
-                      </code>
-                      {log.targetType && (
-                        <span className="text-[10px] font-medium text-slate-500 bg-slate-50 border border-slate-200 px-1.5 py-0.5 rounded">
-                          {log.targetType}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-slate-600 mt-1.5">
-                      {log.performedBy?.fullName ?? log.performedBy?.email ?? "System"}
-                    </p>
-                    {log.reason && <p className="text-xs text-slate-500 mt-0.5 truncate">{log.reason}</p>}
-                  </div>
-                  <p className="text-xs text-slate-300 shrink-0 tabular-nums">
-                    {log.timestamp ? new Date(log.timestamp).toLocaleString() : "—"}
-                  </p>
-                </div>
-              </div>
-            ))
-          )}
-
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between pt-2">
-              <p className="text-xs text-slate-500">
-                {(page - 1) * limit + 1}–{Math.min(page * limit, total)} of {total}
-              </p>
-              <div className="flex items-center gap-2">
-                {page > 1 ? (
-                  <Button variant="outline" size="sm" className="h-8 text-xs" asChild>
-                    <Link href={`/dev/logs?page=${page - 1}`}>← Prev</Link>
-                  </Button>
-                ) : (
-                  <Button variant="outline" size="sm" className="h-8 text-xs" disabled>← Prev</Button>
-                )}
-                <span className="text-xs text-slate-500">{page} / {totalPages}</span>
-                {page < totalPages ? (
-                  <Button variant="outline" size="sm" className="h-8 text-xs" asChild>
-                    <Link href={`/dev/logs?page=${page + 1}`}>Next <ChevronRight className="h-3 w-3 ml-0.5" /></Link>
-                  </Button>
-                ) : (
-                  <Button variant="outline" size="sm" className="h-8 text-xs" disabled>Next <ChevronRight className="h-3 w-3 ml-0.5" /></Button>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+      <div>
+        <TicketTitle className="mb-2 text-3xl leading-[1.1] break-words sm:text-5xl">Audit log</TicketTitle>
+        <p className="text-xs text-[#1c1812]/65">{total} change{total === 1 ? "" : "s"}{filtered ? " match these filters" : " recorded"}</p>
       </div>
+
+      {/* filters: plain GET form, so a filtered view can be bookmarked or shared */}
+      <form className="flex flex-wrap gap-2" aria-label="Filter the log">
+        <select name="kind" defaultValue={kind} aria-label="Kind of change" className={select}>
+          <option value="">Every kind of change</option>
+          {Object.entries(ACTIVITY_KINDS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+        </select>
+        <select name="who" defaultValue={who} aria-label="Made by" className={select}>
+          <option value="">Anyone</option>
+          {people.map((p) => <option key={String(p._id)} value={String(p._id)}>{p.fullName}</option>)}
+        </select>
+        <select name="range" defaultValue={range} aria-label="When" className={select}>
+          <option value="">Any time</option>
+          {Object.entries(RANGES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+        </select>
+        <button className="h-10 rounded-xl border-2 border-[#1c1812] bg-[#0f6b63] px-4 text-sm font-bold text-white shadow-[0_2px_0_#1c1812] hover:bg-[#0b4f49]">Filter</button>
+        {filtered && <Link href="/dev/logs" className="grid h-10 place-items-center px-2 text-sm font-semibold text-[#0f6b63] hover:underline">Clear</Link>}
+      </form>
+
+      {items.length === 0 ? (
+        <p className="rounded-2xl border-[3px] border-dashed border-[#1c1812]/40 bg-[#f6efdf] px-4 py-8 text-center text-sm text-[#1c1812]/75">
+          {filtered ? "No changes match these filters." : "No changes recorded yet. Status, fee, payment and role changes appear here."}
+        </p>
+      ) : (
+        <ul className="divide-y-2 divide-[#1c1812]/10 overflow-hidden rounded-2xl border-[3px] border-[#1c1812] bg-white shadow-[0_4px_0_#1c1812]">
+          {items.map((a) => (
+            <li key={a.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-3 text-sm">
+              <p className="min-w-0 flex-1 text-[#1c1812]"><span className="font-bold">{a.who}</span> {a.text}</p>
+              <time dateTime={a.when} title={new Date(a.when).toLocaleString("en-IN")} className="shrink-0 text-xs tabular-nums text-[#1c1812]/65">{ago(a.when)}</time>
+              {a.reason && <p className="w-full text-xs text-[#1c1812]/65">Reason: {a.reason}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {totalPages > 1 && (
+        <nav aria-label="Pages" className="flex items-center justify-between text-sm">
+          <p className="text-[#1c1812]/65">Page {page} of {totalPages}</p>
+          <div className="flex gap-2">
+            {page > 1 && <Link href={pageHref(page - 1)} className="rounded-xl border-2 border-[#1c1812] bg-white px-3 py-1.5 font-semibold hover:bg-[#f6efdf]">Newer</Link>}
+            {page < totalPages && <Link href={pageHref(page + 1)} className="rounded-xl border-2 border-[#1c1812] bg-white px-3 py-1.5 font-semibold hover:bg-[#f6efdf]">Older</Link>}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

@@ -63,6 +63,8 @@ function itemsFor(area: Area, user: RailUser, pathname: string): Item[] {
         { href: "/dev/events", label: "Events", icon: CalendarDays },
         { href: "/dev/payments", label: "Payments", icon: CreditCard },
         { href: "/dev/accommodation", label: "Accommodation", icon: BedDouble },
+        { href: "/dev/helpdesk", label: "Help desk", short: "Help", icon: LifeBuoy },
+        { href: "/dev/reports", label: "Reports", icon: BarChart3 },
         { href: "/dev/logs", label: "Logs", icon: FileText },
         { href: "/dev/system", label: "System", icon: Server },
         { href: "/dev/seed", label: "Seed data", short: "Seed", icon: Database },
@@ -140,7 +142,7 @@ export default function RailFrame({ area, user, children }: { area: Area; user: 
       >
         {/* brand + area name + collapse, kept compact so every menu item fits on a laptop screen */}
         <Link href={AREA_HOME[area]} className="flex shrink-0 items-center px-4" aria-label={AREA_NAME[area]}>
-          {open ? <FestLogo className="!mx-0 w-28" /> : <FestLogo className="!mx-0 -ml-1.5 w-[3.75rem] max-w-none" />}
+          {open ? <FestLogo className="!mx-0 w-28 [@media(max-height:760px)]:w-20" /> : <FestLogo className="!mx-0 -ml-1.5 w-[3.75rem] max-w-none [@media(max-height:760px)]:w-12" />}
         </Link>
         <div className={`mt-2 flex shrink-0 items-center gap-2 px-4 ${open ? "justify-between" : "justify-center"}`}>
           {open && <p className={`truncate text-[10px] tracking-[0.3em] text-[#f5c928] ${mono.className}`}>{AREA_NAME[area].toUpperCase()}</p>}
@@ -158,17 +160,17 @@ export default function RailFrame({ area, user, children }: { area: Area; user: 
         </div>
 
         {/* only the menu scrolls if the screen is very short; brand and footer stay put */}
-        <nav className="mt-3 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden px-4">
+        <nav className="mt-3 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden px-4 [@media(max-height:760px)]:mt-2 [@media(max-height:620px)]:!mt-1 [@media(max-height:760px)]:gap-0.5">
           {items.map((it) => {
             const active = isActive(it, pathname);
             const Icon = it.icon;
             return (
               <Link key={it.href} href={it.href} aria-current={active ? "page" : undefined} className="group relative shrink-0">
                 <span
-                  className="flex h-10 items-center gap-3 rounded-xl border-[3px] px-[9px] text-sm font-extrabold transition hover:bg-white/5 [@media(max-height:820px)]:h-9"
+                  className="flex h-10 items-center gap-3 rounded-xl border-[3px] px-[9px] text-sm font-extrabold transition hover:bg-white/5 [@media(min-height:761px)_and_(max-height:820px)]:h-9 [@media(min-height:681px)_and_(max-height:760px)]:h-8 [@media(max-height:680px)]:h-7 [@media(max-height:680px)]:rounded-lg [@media(max-height:680px)]:text-[13px]"
                   style={active ? { ...RAYS, borderColor: CREAM, color: INK } : { borderColor: "transparent", color: "rgba(243,232,207,.72)" }}
                 >
-                  <Icon className="h-5 w-5 shrink-0" />
+                  <Icon className="h-5 w-5 shrink-0 [@media(max-height:680px)]:h-4 [@media(max-height:680px)]:w-4" />
                   <span className={`whitespace-nowrap transition-opacity duration-200 ${open ? "opacity-100" : "opacity-0"}`}>{it.label}</span>
                 </span>
                 {!open && (
@@ -181,9 +183,9 @@ export default function RailFrame({ area, user, children }: { area: Area; user: 
           })}
         </nav>
 
-        <div className="shrink-0 border-t border-white/10 px-4 pt-3">
+        <div className="shrink-0 border-t border-white/10 px-4 pt-3 [@media(max-height:760px)]:pt-2">
           {others.length > 0 && (
-            <div className={`mb-3 flex gap-1.5 ${open ? "items-center" : "flex-col items-center"}`}>
+            <div className={`mb-3 flex gap-1.5 [@media(max-height:760px)]:mb-2 ${open ? "items-center" : "flex-col items-center"}`}>
               {open && <span className="mr-0.5 text-[11px] font-bold text-[#f3e8cf]/60">Switch</span>}
               {others.map((a) => (
                 <Link
@@ -200,7 +202,7 @@ export default function RailFrame({ area, user, children }: { area: Area; user: 
             </div>
           )}
           {open ? (
-            <div className="flex items-center gap-2.5 rounded-xl border-[3px] px-2.5 py-1.5" style={{ ...RAYS, borderColor: CREAM }}>
+            <div className="flex items-center gap-2.5 rounded-xl border-[3px] px-2.5 py-1.5 [@media(max-height:680px)]:py-0.5" style={{ ...RAYS, borderColor: CREAM }}>
               <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 bg-[#f3e8cf] text-sm ${display.className}`} style={{ borderColor: INK, color: INK }}>{initial}</span>
               <span className="min-w-0">
                 <span className={`block text-[9px] tracking-[0.25em] ${mono.className}`} style={{ color: INK }}>{user.participantId ? "ADMIT ONE" : "SIGNED IN"}</span>

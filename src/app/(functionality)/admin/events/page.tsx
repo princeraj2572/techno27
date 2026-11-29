@@ -8,6 +8,7 @@ import { ALL_EVENTS } from "@/features/events/data/all-events";
 import { getEventsWithRegistrationCountsAction } from "@/features/events/event-actions";
 import { statusChip } from "@/features/events/status-ui";
 import { getUser } from "@/features/users/user-actions";
+import { ALL_STATUSES } from "@/features/events/status-ui";
 
 type Row = {
   _id: string; name: string; status: string; category?: string; mainEvent?: string; teamSize?: number;
@@ -21,14 +22,18 @@ const TILES = [
   { key: "external",     label: "External",     sub: "outside colleges",  cls: "bg-[#c8421f] text-white" },
 ] as const;
 
-export default async function AdminEventsPage() {
+export default async function AdminEventsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
   const user = await getUser();
   if (!user || !["DEV_ADMIN", "MANAGEMENT_ADMIN"].includes(user.role)) redirect("/dashboard");
 
   const data = (await getEventsWithRegistrationCountsAction().catch(() => null)) as
     | { eventsWithCounts: Row[]; totalParticipants: number; totalInternal: number; totalExternal: number; totalTeams: number }
     | null;
-  const events = data?.eventsWithCounts ?? [];
+  const all = data?.eventsWithCounts ?? [];
+  const { q = "", status = "" } = await searchParams;
+  const needle = q.trim().toLowerCase();
+  const events = all.filter((e) => (!status || e.status === status) && (!needle || `${e.name} ${e.category ?? ""}`.toLowerCase().includes(needle)));
+  const filtered = Boolean(needle || status);
   const totals = { participants: data?.totalParticipants ?? 0, teams: data?.totalTeams ?? 0, internal: data?.totalInternal ?? 0, external: data?.totalExternal ?? 0 };
 
   // One group per fest event, in website order; hand-made events without a fest go last.
@@ -36,7 +41,7 @@ export default async function AdminEventsPage() {
     ...ALL_EVENTS.map((f) => ({ key: f.slug, name: f.name, category: f.category, rows: events.filter((e) => e.mainEvent === f.slug) })),
     ...events.filter((e) => !ALL_EVENTS.some((f) => f.slug === e.mainEvent)).map((e) => ({ key: e._id, name: e.name, category: e.category, rows: [e] })),
   ].filter((g) => g.rows.length);
-  const openCount = events.filter((e) => e.status === "REGISTRATION_OPEN").length;
+  const openCount = all.filter((e) => e.status === "REGISTRATION_OPEN").length;
 
   return (
     <div className="mx-auto max-w-5xl space-y-7 px-4 py-8">
@@ -44,7 +49,7 @@ export default async function AdminEventsPage() {
       <div className="flex items-start flex-wrap justify-between gap-x-4 gap-y-3">
         <div>
           <TicketTitle className="mb-2 text-3xl leading-[1.1] sm:text-5xl">Events</TicketTitle>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-[#1c1812]/65">
             {groups.length} fest events · {events.length} competitions · {openCount} open for registration
           </p>
         </div>
@@ -54,6 +59,23 @@ export default async function AdminEventsPage() {
           )}
         </div>
       </div>
+
+      {/* search and status filter (GET form: shareable, works without JavaScript) */}
+      <form className="flex flex-wrap gap-2" role="search">
+        <input name="q" defaultValue={q} aria-label="Search events" placeholder="Search events or categories"
+          className="h-10 min-w-0 flex-1 rounded-xl border-2 border-[#1c1812] bg-white px-3 text-sm text-[#1c1812] focus:outline-none focus:ring-2 focus:ring-[#f5c928]" />
+        <select name="status" defaultValue={status} aria-label="Filter by status" className="h-10 rounded-xl border-2 border-[#1c1812] bg-white px-3 text-sm text-[#1c1812]">
+          <option value="">All statuses</option>
+          {ALL_STATUSES.map((d) => <option key={d.status} value={d.status}>{d.title}</option>)}
+        </select>
+        <button className="h-10 rounded-xl border-2 border-[#1c1812] bg-[#0f6b63] px-4 text-sm font-bold text-white shadow-[0_2px_0_#1c1812] hover:bg-[#0b4f49]">Search</button>
+        {filtered && <Link href="/admin/events" className="grid h-10 place-items-center px-2 text-sm font-semibold text-[#0f6b63] hover:underline">Clear</Link>}
+      </form>
+      {filtered && events.length === 0 && (
+        <p className="rounded-2xl border-[3px] border-dashed border-[#1c1812]/40 bg-[#f6efdf] px-4 py-6 text-center text-sm text-[#1c1812]/75">
+          No events match. <Link href="/admin/events" className="font-semibold text-[#0f6b63] underline">Show all events</Link>
+        </p>
+      )}
 
       {/* Totals */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -68,7 +90,7 @@ export default async function AdminEventsPage() {
 
       {/* Fest events with their competitions */}
       {groups.length === 0 ? (
-        <p className="rounded-2xl border-[3px] border-dashed border-[#1c1812]/30 bg-white/60 py-14 text-center text-black/60">No events yet.</p>
+        <p className="rounded-2xl border-[3px] border-dashed border-[#1c1812]/40 bg-[#f6efdf] py-14 text-center text-sm text-[#1c1812]/70">No events yet.</p>
       ) : (
         <div className="space-y-5">
           {groups.map((g) => {

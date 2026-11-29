@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { acknowledgeTransactionAction, recordPaymentAction } from "@/features/payments/payment-actions";
 import { CheckCircle2, Clock, ChevronDown, ChevronUp, PlusCircle, AlertCircle } from "lucide-react";
+import { notify, reason } from "@/lib/notify";
 
 interface TxRow {
   transactionId: string;
@@ -26,17 +27,15 @@ interface UserRow {
 
 interface Props {
   rows: UserRow[];
-  currentUserId: string;
 }
 
-export default function ApprovalPanel({ rows, currentUserId }: Props) {
+export default function ApprovalPanel({ rows }: Props) {
   const [expanded, setExpanded]     = useState<Record<string, boolean>>({});
   const [ackAmounts, setAckAmounts] = useState<Record<string, string>>({});
   const [manualTxId, setManualTxId] = useState<Record<string, string>>({});
   const [manualAmt, setManualAmt]   = useState<Record<string, string>>({});
   const [loading, setLoading]       = useState<Record<string, boolean>>({});
   const [errors, setErrors]         = useState<Record<string, string>>({});
-  const [success, setSuccess]       = useState<Record<string, string>>({});
 
   type TxState = Record<string, { ackAmount: number; acknowledged: boolean; cleared: boolean }>;
 
@@ -60,15 +59,9 @@ export default function ApprovalPanel({ rows, currentUserId }: Props) {
 
   const [extraTxs, setExtraTxs] = useState<Record<string, TxRow[]>>({});
 
-  const flash = (key: string, kind: "error" | "success", msg: string) => {
-    if (kind === "error") {
-      setErrors((p) => ({ ...p, [key]: msg }));
-      setTimeout(() => setErrors((p) => { const n = { ...p }; delete n[key]; return n; }), 4000);
-    } else {
-      setSuccess((p) => ({ ...p, [key]: msg }));
-      setTimeout(() => setSuccess((p) => { const n = { ...p }; delete n[key]; return n; }), 3000);
-    }
-  };
+  // field mistakes stay inline on the row until the next try; results go to a toast
+  const fieldError = (key: string, msg: string) => setErrors((p) => ({ ...p, [key]: msg }));
+  const clearFieldError = (key: string) => setErrors((p) => { const n = { ...p }; delete n[key]; return n; });
 
   const markAllCleared = (email: string, allTxIds: string[]) => {
     setUserCleared((p) => ({ ...p, [email]: true }));
@@ -86,22 +79,23 @@ export default function ApprovalPanel({ rows, currentUserId }: Props) {
 
   const handleAcknowledge = async (txId: string, userEmail: string, allTxIds: string[]) => {
     const amount = parseFloat(ackAmounts[txId] ?? "");
-    if (isNaN(amount) || amount <= 0) return;
+    if (isNaN(amount) || amount <= 0) { fieldError(userEmail, "Enter the amount you received."); return; }
+    clearFieldError(userEmail);
     setLoading((p) => ({ ...p, [txId]: true }));
     try {
-      const result = await acknowledgeTransactionAction(txId, amount, currentUserId);
+      const result = await acknowledgeTransactionAction(txId, amount);
       setTxStates((p) => ({
         ...p,
         [txId]: { ackAmount: amount, acknowledged: true, cleared: result.cleared ?? false },
       }));
       if (result.cleared) {
         markAllCleared(userEmail, allTxIds);
-        flash(userEmail, "success", "Payment cleared!");
+        notify.success("Payment confirmed", `₹${amount} from ${userEmail}. Fully paid.`);
       } else {
-        flash(userEmail, "success", `₹${amount} acknowledged.`);
+        notify.success("Payment confirmed", `₹${amount} from ${userEmail}. Still partly due.`);
       }
     } catch (e) {
-      flash(userEmail, "error", e instanceof Error ? e.message : "Acknowledge failed.");
+      notify.error("Couldn't confirm the payment", reason(e, "Try again."));
     } finally {
       setLoading((p) => ({ ...p, [txId]: false }));
     }
@@ -110,13 +104,14 @@ export default function ApprovalPanel({ rows, currentUserId }: Props) {
   const handleRecord = async (email: string, allTxIds: string[]) => {
     const txId   = (manualTxId[email] ?? "").trim();
     const amount = parseFloat(manualAmt[email] ?? "");
-    if (!txId)          { flash(email, "error", "Enter a transaction ID."); return; }
-    if (isNaN(amount) || amount <= 0) { flash(email, "error", "Enter a valid amount."); return; }
+    if (!txId)          { fieldError(email, "Enter the transaction ID."); return; }
+    if (isNaN(amount) || amount <= 0) { fieldError(email, "Enter the amount you received."); return; }
+    clearFieldError(email);
 
     const recordKey = `record-${email}`;
     setLoading((p) => ({ ...p, [recordKey]: true }));
     try {
-      const result = await recordPaymentAction(txId, email, amount, currentUserId);
+      const result = await recordPaymentAction(txId, email, amount);
       const newTx: TxRow = {
         transactionId: txId,
         currentPayAmount: amount,
@@ -134,20 +129,20 @@ export default function ApprovalPanel({ rows, currentUserId }: Props) {
       setManualAmt((p)  => ({ ...p, [email]: "" }));
       if (result.cleared) {
         markAllCleared(email, [...allTxIds, txId]);
-        flash(email, "success", "Payment recorded and fully cleared!");
+        notify.success("Payment recorded", `₹${amount} from ${email}. Fully paid.`);
       } else {
-        flash(email, "success", `₹${amount} recorded and acknowledged.`);
+        notify.success("Payment recorded", `₹${amount} from ${email}. Still partly due.`);
       }
     } catch (e) {
-      flash(email, "error", e instanceof Error ? e.message : "Record failed. Try again.");
+      notify.error("Couldn't record the payment", reason(e, "Try again."));
     } finally {
       setLoading((p) => ({ ...p, [recordKey]: false }));
     }
   };
 
   if (rows.length === 0) return (
-    <div className="rounded-2xl border-2 border-dashed border-slate-100 py-12 text-center">
-      <p className="text-sm font-medium text-slate-500">No external participants yet</p>
+    <div className="rounded-2xl border-[3px] border-dashed border-[#1c1812]/40 bg-[#f6efdf] py-12 text-center">
+      <p className="text-sm font-medium text-[#1c1812]/65">No external participants yet</p>
     </div>
   );
 
@@ -161,58 +156,52 @@ export default function ApprovalPanel({ rows, currentUserId }: Props) {
 
         return (
           <div key={row.email} className={`bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] border-l-[6px] ${
-            isCleared ? "border-l-emerald-500" : anyTx ? "border-l-amber-400" : "border-l-slate-200"
+            isCleared ? "border-l-[#0f6b63]" : anyTx ? "border-l-[#e9a11a]" : "border-l-[#1c1812]/20"
           } rounded-2xl overflow-hidden`}>
 
             {/* Row header */}
             <button
-              className="w-full px-4 py-3.5 flex items-center gap-3 text-left hover:bg-slate-50 transition-colors"
+              className="w-full px-4 py-3.5 flex items-center gap-3 text-left hover:bg-[#f6efdf] transition-colors"
               onClick={() => setExpanded((p) => ({ ...p, [row.email]: !p[row.email] }))}
             >
-              <div className="w-7 h-7 rounded-full bg-amber-100 flex items-center justify-center text-xs font-bold text-amber-700 shrink-0">
+              <div className="w-7 h-7 rounded-full bg-[#fde9a8] flex items-center justify-center text-xs font-bold text-[#8a5a00] shrink-0">
                 {row.fullName[0]?.toUpperCase()}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-slate-900 truncate">{row.fullName}</p>
-                <p className="text-xs text-slate-500 truncate">{row.email}</p>
-                {row.eventNames && <p className="text-xs text-slate-300 truncate">{row.eventNames}</p>}
+                <p className="text-sm font-semibold text-[#1c1812] truncate">{row.fullName}</p>
+                <p className="text-xs text-[#1c1812]/65 truncate">{row.email}</p>
+                {row.eventNames && <p className="text-xs text-[#1c1812]/45 truncate">{row.eventNames}</p>}
               </div>
               <div className="text-right shrink-0">
-                <p className="text-sm font-bold text-slate-900">₹{row.payableAmount}</p>
-                <p className="text-xs text-slate-500">{allTxs.length} tx</p>
+                <p className="text-sm font-bold text-[#1c1812]">₹{row.payableAmount}</p>
+                <p className="text-xs text-[#1c1812]/65">{allTxs.length} tx</p>
               </div>
               {isCleared ? (
-                <span className="text-xs font-medium text-emerald-600 flex items-center gap-1 shrink-0">
+                <span className="text-xs font-medium text-[#0f6b63] flex items-center gap-1 shrink-0">
                   <CheckCircle2 className="h-3.5 w-3.5" /> Cleared
                 </span>
               ) : anyTx ? (
-                <span className="text-xs font-medium text-amber-600 flex items-center gap-1 shrink-0">
+                <span className="text-xs font-medium text-[#8a5a00] flex items-center gap-1 shrink-0">
                   <Clock className="h-3.5 w-3.5" /> Pending
                 </span>
               ) : (
-                <span className="text-xs text-slate-500 shrink-0">No payment</span>
+                <span className="text-xs text-[#1c1812]/65 shrink-0">No payment</span>
               )}
               {isExpanded
-                ? <ChevronUp className="h-3.5 w-3.5 text-slate-500 shrink-0" />
-                : <ChevronDown className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                ? <ChevronUp className="h-3.5 w-3.5 text-[#1c1812]/65 shrink-0" />
+                : <ChevronDown className="h-3.5 w-3.5 text-[#1c1812]/65 shrink-0" />
               }
             </button>
 
             {/* Expanded panel */}
             {isExpanded && (
-              <div className="border-t border-slate-100 px-4 py-3 space-y-3 bg-slate-50/50">
+              <div className="border-t border-[#1c1812]/10 px-4 py-3 space-y-3 bg-[#f6efdf]/50">
 
-                {/* Flash messages */}
+                {/* field mistake on this row */}
                 {errors[row.email] && (
-                  <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
-                    <AlertCircle className="h-3.5 w-3.5 text-red-500 shrink-0" />
-                    <p className="text-xs text-red-700">{errors[row.email]}</p>
-                  </div>
-                )}
-                {success[row.email] && (
-                  <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                    <p className="text-xs text-emerald-700">{success[row.email]}</p>
+                  <div role="alert" className="flex items-center gap-2 bg-[#f9dcd5] border-2 border-[#1c1812] rounded-xl px-3 py-2">
+                    <AlertCircle className="h-3.5 w-3.5 text-[#a1001a] shrink-0" />
+                    <p className="text-xs text-[#a1001a]">{errors[row.email]}</p>
                   </div>
                 )}
 
@@ -227,13 +216,13 @@ export default function ApprovalPanel({ rows, currentUserId }: Props) {
                     <div key={tx.transactionId} className="bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] rounded-2xl px-4 py-3">
                       <div className="flex items-start justify-between gap-2 mb-1">
                         <div>
-                          <code className="text-xs font-mono text-slate-700">{tx.transactionId}</code>
-                          <p className="text-xs text-slate-500 mt-0.5">
+                          <code className="text-xs font-mono text-[#1c1812]/85">{tx.transactionId}</code>
+                          <p className="text-xs text-[#1c1812]/65 mt-0.5">
                             Claimed ₹{tx.currentPayAmount} · {new Date(tx.createdAt).toLocaleString()}
                           </p>
                         </div>
                         {s.cleared ? (
-                          <span className="text-xs font-medium text-emerald-600 flex items-center gap-1 shrink-0">
+                          <span className="text-xs font-medium text-[#0f6b63] flex items-center gap-1 shrink-0">
                             <CheckCircle2 className="h-3.5 w-3.5" /> Cleared
                           </span>
                         ) : s.acknowledged ? (
@@ -241,7 +230,7 @@ export default function ApprovalPanel({ rows, currentUserId }: Props) {
                             Acknowledged ₹{s.ackAmount}
                           </span>
                         ) : (
-                          <span className="text-xs text-amber-600 font-medium shrink-0">Pending</span>
+                          <span className="text-xs text-[#8a5a00] font-medium shrink-0">Pending</span>
                         )}
                       </div>
                       {!s.acknowledged && (
@@ -251,7 +240,7 @@ export default function ApprovalPanel({ rows, currentUserId }: Props) {
                             placeholder="Amount received (₹)"
                             value={ackAmounts[tx.transactionId] ?? ""}
                             onChange={(e) => setAckAmounts((p) => ({ ...p, [tx.transactionId]: e.target.value }))}
-                            className="h-8 flex-1 px-3 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#f5c928]"
+                            className="h-8 flex-1 px-3 rounded-lg border border-[#1c1812]/20 text-xs focus:outline-none focus:ring-2 focus:ring-[#f5c928]"
                           />
                           <button
                             onClick={() => handleAcknowledge(tx.transactionId, row.email, allTxs.map(t => t.transactionId))}
@@ -275,7 +264,7 @@ export default function ApprovalPanel({ rows, currentUserId }: Props) {
                         {anyTx ? "Record another payment" : "Record manual payment"}
                       </p>
                     </div>
-                    <p className="text-xs text-slate-500 mb-3">
+                    <p className="text-xs text-[#1c1812]/65 mb-3">
                       {anyTx
                         ? `Remaining: ₹${Math.max(row.payableAmount - allTxs.reduce((s, t) => s + (txStates[t.transactionId]?.acknowledged ? (txStates[t.transactionId]?.ackAmount ?? 0) : 0), 0), 0)} · Enter a new transaction ref and amount received.`
                         : "No transaction submitted yet. Record a cash or offline payment directly."}
@@ -286,7 +275,7 @@ export default function ApprovalPanel({ rows, currentUserId }: Props) {
                         placeholder="Transaction / receipt ID (e.g. CASH-001)"
                         value={manualTxId[row.email] ?? ""}
                         onChange={(e) => setManualTxId((p) => ({ ...p, [row.email]: e.target.value }))}
-                        className="w-full h-8 px-3 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#f5c928]"
+                        className="w-full h-8 px-3 rounded-lg border border-[#1c1812]/20 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#f5c928]"
                       />
                       <div className="flex items-center gap-2">
                         <input
@@ -294,7 +283,7 @@ export default function ApprovalPanel({ rows, currentUserId }: Props) {
                           placeholder={`Amount received (₹, due ₹${row.payableAmount})`}
                           value={manualAmt[row.email] ?? ""}
                           onChange={(e) => setManualAmt((p) => ({ ...p, [row.email]: e.target.value }))}
-                          className="h-8 flex-1 px-3 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#f5c928]"
+                          className="h-8 flex-1 px-3 rounded-lg border border-[#1c1812]/20 text-xs focus:outline-none focus:ring-2 focus:ring-[#f5c928]"
                         />
                         <button
                           onClick={() => handleRecord(row.email, allTxs.map(t => t.transactionId))}
@@ -303,7 +292,7 @@ export default function ApprovalPanel({ rows, currentUserId }: Props) {
                             !(manualTxId[row.email] ?? "").trim() ||
                             !manualAmt[row.email]
                           }
-                          className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-medium transition-colors shrink-0"
+                          className="h-8 px-3 rounded-lg bg-[#0f6b63] hover:bg-[#0b4f49] disabled:opacity-40 text-white text-xs font-medium transition-colors shrink-0"
                         >
                           {loading[`record-${row.email}`] ? "Saving..." : "Record & Ack"}
                         </button>

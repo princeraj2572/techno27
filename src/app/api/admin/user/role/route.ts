@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    await updateUserRole(targetUserId, newRole, currentUser._id as unknown as string, reason);
+    await updateUserRole(targetUserId, newRole, reason);
     return NextResponse.json({ success: true });
   } catch (e: unknown) {
     return NextResponse.json({ error: (e as Error).message }, { status: 400 });

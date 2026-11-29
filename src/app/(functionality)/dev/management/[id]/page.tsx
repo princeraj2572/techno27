@@ -6,6 +6,7 @@ import { getAllEventsAction } from "@/features/events/event-actions";
 import { Shield } from "lucide-react";
 import AssignForm from "./AssignForm";
 import { TicketTitle } from "@/components/indie/gold-poster";
+import { ALL_EVENTS } from "@/features/events/data/all-events";
 
 export default async function DevManagementManagerPage({
   params,
@@ -26,7 +27,11 @@ export default async function DevManagementManagerPage({
   if (!manager) redirect("/dev/management");
   if (manager.role !== "EVENT_MANAGER") redirect("/dev/management");
 
-  type EventRow = { _id: string; name: string; status: string; category?: string };
+  type EventRow = { _id: string; name: string; status: string; category?: string; mainEvent?: string };
+  // fest name per event, so the form can group the 39 events under their 16 fests (website order)
+  const festOf = (e: EventRow) => ALL_EVENTS.find((f) => f.slug === e.mainEvent)?.name ?? e.name.split(":")[0];
+  const rank = (e: EventRow) => { const i = ALL_EVENTS.findIndex((f) => f.slug === e.mainEvent); return i < 0 ? 1e9 : i; };
+  const rows = (allEvents as EventRow[]).slice().sort((a, b) => rank(a) - rank(b)).map((e) => ({ ...e, fest: festOf(e) }));
 
   const assignedIds: string[] = assignment
     ? (assignment.eventIds as Array<{ _id: string } | string>).map((e) =>
@@ -42,8 +47,8 @@ export default async function DevManagementManagerPage({
         <div className="flex items-start flex-wrap justify-between gap-x-4 gap-y-3">
           <div>
             <TicketTitle className="mb-2 text-3xl leading-[1.1] break-words sm:text-5xl">{manager.fullName}</TicketTitle>
-            <p className="text-xs text-slate-500 mt-0.5">{manager.email}</p>
-            {manager.department && <p className="text-xs text-slate-300 mt-0.5">{manager.department}</p>}
+            <p className="text-xs text-[#1c1812]/65 mt-0.5">{manager.email}</p>
+            {manager.department && <p className="text-xs text-[#1c1812]/45 mt-0.5">{manager.department}</p>}
           </div>
           <div className="flex items-center gap-2 shrink-0 mt-1">
             <span className="text-[10px] font-semibold px-2 py-1 rounded-full border bg-[#e3f1ef] text-[#0f6b63] border-[#0f6b63]/30">
@@ -57,9 +62,8 @@ export default async function DevManagementManagerPage({
 
         <AssignForm
           managerId={id}
-          currentUserId={String(currentUser._id ?? "")}
           assignmentId={assignment?._id ?? null}
-          allEvents={allEvents as EventRow[]}
+          allEvents={rows}
           initialAssignedIds={assignedIds}
         />
 

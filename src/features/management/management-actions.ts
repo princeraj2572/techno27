@@ -5,6 +5,7 @@ import { User } from "@/features/users/user.model";
 import { Event, IEvent } from "@/features/events/event.model";
 import { AuditLog } from "@/features/management/auditLog.model";
 import { getUser } from "@/features/users/user-actions";
+import { requireRole, requireUser, STAFF } from "@/lib/require-role";
 import { getEvent as getFestEvent } from "@/features/events/data/all-events";
 import { randomBytes } from "crypto";
 
@@ -12,14 +13,10 @@ export async function assignEventManager(
   targetUserId: string,
   eventIds: string[],
   permissions: string[],
-  performedById: string,
   expiresAt?: Date,
 ) {
+  const performer = await requireRole(...STAFF);
   await connectToDatabase();
-  const performer = await User.findById(performedById);
-  if (!performer || !["DEV_ADMIN", "MANAGEMENT_ADMIN"].includes(performer.role)) {
-    throw new Error("Unauthorized");
-  }
 
   const target = await User.findById(targetUserId);
   if (!target || target.role !== "EVENT_MANAGER") {
@@ -39,7 +36,7 @@ export async function assignEventManager(
     userId: targetUserId,
     eventIds,
     permissions,
-    assignedBy: performedById,
+    assignedBy: performer._id,
     isActive: true,
     expiresAt,
   });
@@ -56,12 +53,9 @@ export async function assignEventManager(
   return JSON.parse(JSON.stringify(assignment));
 }
 
-export async function revokeEventManager(assignmentId: string, performedById: string) {
+export async function revokeEventManager(assignmentId: string) {
+  const performer = await requireRole(...STAFF);
   await connectToDatabase();
-  const performer = await User.findById(performedById);
-  if (!performer || !["DEV_ADMIN", "MANAGEMENT_ADMIN"].includes(performer.role)) {
-    throw new Error("Unauthorized");
-  }
 
   const assignment = await ManagementAssignment.findByIdAndUpdate(
     assignmentId,
@@ -80,16 +74,8 @@ export async function revokeEventManager(assignmentId: string, performedById: st
   return { success: true };
 }
 
-export async function getManagementAssignmentsByEvent(eventId: string) {
-  await connectToDatabase();
-  const assignments = await ManagementAssignment.find({
-    eventIds: eventId,
-    isActive: true,
-  }).populate("userId", "fullName email mobileNumber role");
-  return JSON.parse(JSON.stringify(assignments));
-}
-
 export async function getAssignmentForUser(userId: string) {
+  await requireRole(...STAFF);
   await connectToDatabase();
   const assignment = await ManagementAssignment.findOne({ userId, isActive: true })
     .populate("eventIds", "name status category")
@@ -197,6 +183,8 @@ export async function generateAllEventManagersAction() {
 }
 
 export async function getEventManagerPermissions(userId: string, eventId: string) {
+  const me = await requireUser(); // a manager may only ask about themselves
+  if (String(me._id) !== String(userId) && !STAFF.includes(me.role)) return { hasAccess: false, permissions: [] };
   await connectToDatabase();
   const assignment = await ManagementAssignment.findOne({
     userId,

@@ -1,5 +1,6 @@
 "use server";
 
+import { requireUser } from "@/lib/require-role";
 import { connectToDatabase } from "@/lib/mongodb";
 import { ITeam, Team } from "@/features/teams/team.model";
 import { Event, IEvent } from "@/features/events/event.model";
@@ -11,21 +12,6 @@ export async function getCurrentUserEmailAction(): Promise<string> {
   await connectToDatabase();
   const user = await getUser();
   return user?.email ?? "";
-}
-
-export async function getTeamDetailsAction(teamId: string) {
-  await connectToDatabase();
-
-  const team = await Team.findById(teamId);
-  if (!team) throw new Error(`Team with ID ${teamId} not found`);
-
-  const event = await Event.findById(team.event);
-  if (!event) throw new Error(`Event with ID ${team.event} not found`);
-
-  const members = await User.find({ email: { $in: team.members } });
-  const invites = await Invitation.find({ teamId: team._id });
-
-  return JSON.parse(JSON.stringify({ team, event, members, invites }));
 }
 
 export async function getParticipatingTeams() {
@@ -84,6 +70,7 @@ export async function getInvitedTeams() {
 }
 
 export async function checkUserExistsAction(email: string): Promise<{ exists: boolean; fullName?: string }> {
+  await requireUser(); // signed-in participants only, so outsiders can't look up who is registered
   await connectToDatabase();
   const found = await User.findOne({ email: email.toLowerCase().trim() }).select("fullName").lean<{ fullName: string }>();
   return found ? { exists: true, fullName: found.fullName } : { exists: false };

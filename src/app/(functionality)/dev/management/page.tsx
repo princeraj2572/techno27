@@ -71,7 +71,7 @@ export default async function DevManagementPage({
         <div className="flex items-center flex-wrap justify-between gap-x-4 gap-y-3">
           <div>
             <TicketTitle className="mb-2 text-3xl leading-[1.1] break-words sm:text-5xl">Management</TicketTitle>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#1c1812]/65 mt-0.5">
               {adminCount} admin{adminCount !== 1 ? "s" : ""} · {managerCount} event manager{managerCount !== 1 ? "s" : ""}
             </p>
           </div>
@@ -87,9 +87,9 @@ export default async function DevManagementPage({
         {/* List */}
         <div className="space-y-2">
           {mgmtUsers.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-slate-100 py-12 text-center">
-              <Shield className="h-8 w-8 mx-auto mb-3 text-slate-200" />
-              <p className="text-sm font-medium text-slate-500">No management accounts yet</p>
+            <div className="rounded-2xl border-[3px] border-dashed border-[#1c1812]/40 bg-[#f6efdf] py-12 text-center">
+              <Shield className="h-8 w-8 mx-auto mb-3 text-[#1c1812]/25" />
+              <p className="text-sm font-medium text-[#1c1812]/65">No management accounts yet</p>
               <Link href="/dev/management/create" className="text-xs text-[#0f6b63] hover:underline mt-1 block tap-target">
                 Create the first one
               </Link>
@@ -105,20 +105,20 @@ export default async function DevManagementPage({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <p className="text-sm font-semibold text-slate-900 truncate">{u.fullName}</p>
-                    <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full border shrink-0 ${ROLE_CHIP[u.role] ?? "bg-slate-50 text-slate-600 border-slate-200"}`}>
+                    <p className="text-sm font-semibold text-[#1c1812] truncate">{u.fullName}</p>
+                    <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full border shrink-0 ${ROLE_CHIP[u.role] ?? "bg-[#f6efdf] text-[#1c1812]/75 border-[#1c1812]/20"}`}>
                       {u.role.replace(/_/g, " ")}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 truncate">{u.email}</p>
+                  <p className="text-xs text-[#1c1812]/65 truncate">{u.email}</p>
                 </div>
                 <div className="text-right shrink-0">
                   {u.role === "EVENT_MANAGER" && (
-                    <p className={`text-xs font-medium ${u.assignedEventCount && u.assignedEventCount > 0 ? "text-[#0f6b63]" : "text-slate-300"}`}>
+                    <p className={`text-xs font-medium ${u.assignedEventCount && u.assignedEventCount > 0 ? "text-[#0f6b63]" : "text-[#1c1812]/45"}`}>
                       {u.assignedEventCount ?? 0} event{u.assignedEventCount !== 1 ? "s" : ""}
                     </p>
                   )}
-                  <p className="text-xs text-slate-300">
+                  <p className="text-xs text-[#1c1812]/45">
                     {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "—"}
                   </p>
                 </div>
@@ -137,7 +137,7 @@ export default async function DevManagementPage({
 
           {totalPages > 1 && (
             <div className="flex items-center justify-between pt-2">
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#1c1812]/65">
                 {(page - 1) * limit + 1}–{Math.min(page * limit, total)} of {total}
               </p>
               <div className="flex items-center gap-2">
@@ -148,7 +148,7 @@ export default async function DevManagementPage({
                 ) : (
                   <Button variant="outline" size="sm" className="h-8 text-xs" disabled>← Prev</Button>
                 )}
-                <span className="text-xs text-slate-500">{page} / {totalPages}</span>
+                <span className="text-xs text-[#1c1812]/65">{page} / {totalPages}</span>
                 {page < totalPages ? (
                   <Button variant="outline" size="sm" className="h-8 text-xs" asChild>
                     <Link href={`/dev/management?page=${page + 1}`}>Next <ChevronRight className="h-3 w-3 ml-0.5" /></Link>

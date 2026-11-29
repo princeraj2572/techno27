@@ -9,6 +9,7 @@ import FilterForm from "../FilterForm";
 import { Download, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { TicketTitle } from "@/components/indie/gold-poster";
+import { literalRegex } from "@/lib/search";
 
 type AccomItem = {
   _id: string;
@@ -40,7 +41,7 @@ async function getData(params: { q: string; gender: string; page: number; limit:
   let rows = JSON.parse(JSON.stringify(items)) as AccomItem[];
 
   if (q) {
-    const rx = new RegExp(q, "i");
+    const rx = literalRegex(q);
     rows = rows.filter((i) =>
       rx.test(i.userId?.fullName ?? "") ||
       rx.test(i.userId?.email    ?? "") ||
@@ -88,10 +89,10 @@ export default async function ReportAccommodationPage({
         <div className="flex items-center flex-wrap justify-between gap-x-4 gap-y-3">
           <div>
             <TicketTitle className="mb-2 text-3xl leading-[1.1] break-words sm:text-5xl">Accommodation Report</TicketTitle>
-            <p className="text-xs text-slate-500 mt-0.5">{total} request(s)</p>
+            <p className="text-xs text-[#1c1812]/65 mt-0.5">{total} request(s)</p>
           </div>
           <div className="flex items-center gap-3">
-            <a href={exportHref} download className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-600 hover:text-amber-700 border border-amber-200 rounded-lg px-3 py-2">
+            <a href={exportHref} download className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8a5a00] hover:text-[#8a5a00] border border-[#e9a11a]/50 rounded-lg px-3 py-2">
               <Download className="h-3.5 w-3.5" />
               {q || gender ? "Export filtered" : "Download Excel"}
             </a>
@@ -106,19 +107,19 @@ export default async function ReportAccommodationPage({
 
         <div className="space-y-2">
           {rows.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-slate-100 py-10 text-center">
-              <p className="text-sm text-slate-500">No results</p>
+            <div className="rounded-2xl border-[3px] border-dashed border-[#1c1812]/40 bg-[#f6efdf] py-10 text-center">
+              <p className="text-sm text-[#1c1812]/65">No results</p>
             </div>
           ) : (
             rows.map((item: AccomItem) => (
-              <div key={item._id} className="bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] border-l-[6px] border-l-amber-300 rounded-2xl px-4 py-3.5 flex items-start gap-3">
-                <div className="w-7 h-7 rounded-full bg-amber-100 flex items-center justify-center text-xs font-bold text-amber-700 shrink-0">
+              <div key={item._id} className="bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] border-l-[6px] border-l-[#e9a11a] rounded-2xl px-4 py-3.5 flex items-start gap-3">
+                <div className="w-7 h-7 rounded-full bg-[#fde9a8] flex items-center justify-center text-xs font-bold text-[#8a5a00] shrink-0">
                   {(item.userId?.fullName ?? "?")[0]?.toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-slate-900">{item.userId?.fullName ?? "—"}</p>
-                  <p className="text-xs text-slate-500">{item.userId?.email ?? "—"}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-sm font-semibold text-[#1c1812]">{item.userId?.fullName ?? "—"}</p>
+                  <p className="text-xs text-[#1c1812]/65">{item.userId?.email ?? "—"}</p>
+                  <p className="text-xs text-[#1c1812]/65 mt-0.5">
                     {[
                       item.universityName,
                       item.gender && `(${item.gender})`,
@@ -127,7 +128,7 @@ export default async function ReportAccommodationPage({
                     ].filter(Boolean).join(" · ")}
                   </p>
                   {item.additionalDetails && (
-                    <p className="text-xs text-slate-500 truncate">{item.additionalDetails}</p>
+                    <p className="text-xs text-[#1c1812]/65 truncate">{item.additionalDetails}</p>
                   )}
                 </div>
               </div>
@@ -137,7 +138,7 @@ export default async function ReportAccommodationPage({
 
         {totalPages > 1 && (
           <div className="flex items-center justify-between pt-2">
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#1c1812]/65">
               {(page - 1) * limit + 1}–{Math.min(page * limit, total)} of {total}
             </p>
             <div className="flex items-center gap-2">
@@ -148,7 +149,7 @@ export default async function ReportAccommodationPage({
               ) : (
                 <Button variant="outline" size="sm" className="h-8 text-xs" disabled>← Prev</Button>
               )}
-              <span className="text-xs text-slate-500">{page} / {totalPages}</span>
+              <span className="text-xs text-[#1c1812]/65">{page} / {totalPages}</span>
               {page < totalPages ? (
                 <Button variant="outline" size="sm" className="h-8 text-xs" asChild>
                   <Link href={`${baseUrl}&page=${page + 1}`}>Next <ChevronRight className="h-3 w-3 ml-0.5" /></Link>

@@ -8,11 +8,9 @@ import { ITeam, Team } from "@/features/teams/team.model";
 import { IUser, User } from "@/features/users/user.model";
 import { Invitation } from "@/features/teams/invitation.model";
 import { AuditLog } from "@/features/management/auditLog.model";
-import { MAX_EXTERNAL_EVENTS, seedEvents } from "@/features/events/data/seed-events";
-// Display order for admin lists and exports: the order of the website (and the seed).
-const SEED_ORDER = seedEvents.map((e) => e.slug);
-const bySeedOrder = (a?: string, b?: string) => { const i = SEED_ORDER.indexOf(a ?? ""), j = SEED_ORDER.indexOf(b ?? ""); return (i < 0 ? 1e9 : i) - (j < 0 ? 1e9 : j); };
+import { MAX_EXTERNAL_EVENTS } from "@/features/events/data/seed-events";
 import { getUser } from "@/features/users/user-actions";
+import { requireRole, requireSelfOrStaff, STAFF } from "@/lib/require-role";
 import { CheckIn } from "@/features/checkin/checkIn.model";
 
 export async function getAllEventsAction() {
@@ -22,6 +20,7 @@ export async function getAllEventsAction() {
 }
 
 export async function getEventsWithRegistrationCountsAction() {
+  await requireRole(...STAFF);
   await connectToDatabase();
 
   const events = await Event.find().lean<IEvent[]>();
@@ -73,6 +72,7 @@ export async function getEventRegistrationCountsAction(slug: string) {
 }
 
 export async function getEventByIdAction(eventId: string) {
+  await requireRole(...STAFF);
   await connectToDatabase();
   const event = await Event.findById(eventId).lean<IEvent>();
   if (!event) return null;
@@ -81,6 +81,7 @@ export async function getEventByIdAction(eventId: string) {
 }
 
 export async function getRegisteredEventsAction(userEmail?: string) {
+  if (userEmail) await requireSelfOrStaff(userEmail); // someone else's list: staff only
   await connectToDatabase();
   const resolvedEmail = userEmail ?? (await getUser())?.email;
   if (!resolvedEmail) throw new Error("User not found");
@@ -181,221 +182,6 @@ export async function submitEventsAction(data: { eventIds: string[] }) {
   return { success: true };
 }
 
-export async function getManagedEventsAction(eventIds: string[]) {
-  await connectToDatabase();
-  const managedEvents = await Event.find({ _id: { $in: eventIds } }).lean<IEvent[]>();
-  return JSON.parse(JSON.stringify({ events: managedEvents }));
-}
-
-export async function getEventById(eventId: string): Promise<IEvent> {
-  await connectToDatabase();
-  const event = await Event.findById(eventId).lean<IEvent>();
-  if (!event) throw new Error(`Event with ID ${eventId} not found`);
-  return JSON.parse(JSON.stringify(event));
-}
-
-export async function getTeamsByEventId(
-  eventId: string,
-): Promise<(ITeam & { createdAt: Date })[]> {
-  await connectToDatabase();
-  const teams = await Team.find({ event: eventId })
-    .select("event members leader createdAt")
-    .lean();
-  return JSON.parse(JSON.stringify(teams));
-}
-
-export async function getEventDetailsWithCounts() {
-  await connectToDatabase();
-  const events = await Event.find().lean<IEvent[]>();
-  const users = await User.find().lean<IUser[]>();
-  const userMap = new Map(users.map((u) => [u.email, u]));
-
-  const eventDetailsWithCounts = [];
-  for (const event of events) {
-    const teams = await Team.find({ event: event._id }).lean<ITeam[]>();
-    let insiderCount = 0;
-    let outsiderCount = 0;
-    for (const team of teams) {
-      for (const memberEmail of team.members) {
-        const u = userMap.get(memberEmail);
-        if (u) {
-          if (u.role === "EXTERNAL_USER") outsiderCount++;
-          else insiderCount++;
-        }
-      }
-    }
-    eventDetailsWithCounts.push({
-      eventName: event.name,
-      slug: event.slug,
-      teamCount: teams.length,
-      userCount: insiderCount + outsiderCount,
-      insiderCount,
-      outsiderCount,
-    });
-  }
-  return JSON.parse(JSON.stringify(eventDetailsWithCounts));
-}
-
-export async function getEventDetailsWithCountsPaginated(
-  page: number = 1,
-  limit: number = 10,
-) {
-  await connectToDatabase();
-  const events = await Event.find().lean<IEvent[]>();
-  const users = await User.find().lean<IUser[]>();
-  const userMap = new Map(users.map((u) => [u.email, u]));
-
-  const eventDetailsWithCounts = [];
-  for (const event of events) {
-    const teams = await Team.find({ event: event._id }).lean<ITeam[]>();
-    let insiderCount = 0;
-    let outsiderCount = 0;
-    for (const team of teams) {
-      for (const memberEmail of team.members) {
-        const u = userMap.get(memberEmail);
-        if (u) {
-          if (u.role === "EXTERNAL_USER") outsiderCount++;
-          else insiderCount++;
-        }
-      }
-    }
-    eventDetailsWithCounts.push({
-      eventId: event._id.toString(),
-      eventName: event.name,
-      slug: event.slug,
-      teamCount: teams.length,
-      userCount: insiderCount + outsiderCount,
-      insiderCount,
-      outsiderCount,
-      status: event.status,
-      maxParticipants: event.maxParticipants,
-    });
-  }
-
-  const sorted = eventDetailsWithCounts.sort((a, b) => bySeedOrder(a.slug, b.slug));
-
-  const startIndex = (page - 1) * limit;
-  const paginatedData = sorted.slice(startIndex, startIndex + limit);
-
-  return JSON.parse(
-    JSON.stringify({
-      events: paginatedData,
-      totalEvents: sorted.length,
-      totalPages: Math.ceil(sorted.length / limit),
-      currentPage: page,
-    }),
-  );
-}
-
-export async function generateEventCountExcel() {
-  await connectToDatabase();
-  const events = await Event.find().lean<IEvent[]>();
-  const users = await User.find().lean<IUser[]>();
-  const userMap = new Map(users.map((u) => [u.email, u]));
-
-  const eventDetailsWithCounts = [];
-  for (const event of events) {
-    const teams = await Team.find({ event: event._id }).lean<ITeam[]>();
-    let insiderCount = 0;
-    let outsiderCount = 0;
-    for (const team of teams) {
-      for (const memberEmail of team.members) {
-        const u = userMap.get(memberEmail);
-        if (u) {
-          if (u.role === "EXTERNAL_USER") outsiderCount++;
-          else insiderCount++;
-        }
-      }
-    }
-    eventDetailsWithCounts.push({
-      eventId: event._id.toString(),
-      eventName: event.name,
-      slug: event.slug,
-      teamCount: teams.length,
-      userCount: insiderCount + outsiderCount,
-      insiderCount,
-      outsiderCount,
-    });
-  }
-
-  const sorted = eventDetailsWithCounts.sort((a, b) => bySeedOrder(a.slug, b.slug));
-
-  const totalUserCount = sorted.reduce((acc, e) => acc + e.userCount, 0);
-  const totalInsiderCount = sorted.reduce((acc, e) => acc + e.insiderCount, 0);
-  const totalOutsiderCount = sorted.reduce((acc, e) => acc + e.outsiderCount, 0);
-
-  const excelData = sorted.map((e) => ({
-    EventName: e.eventName,
-    UserCount: e.userCount,
-    Insiders: e.insiderCount,
-    Outsiders: e.outsiderCount,
-  }));
-  excelData.push({ EventName: "Total Count", UserCount: totalUserCount, Insiders: totalInsiderCount, Outsiders: totalOutsiderCount });
-
-  return JSON.parse(JSON.stringify({ data: excelData }));
-}
-
-export async function getTeamsByEventIdPaginated(
-  eventId: string,
-  page: number = 1,
-  limit: number = 10,
-) {
-  await connectToDatabase();
-  const totalTeams = await Team.countDocuments({ event: eventId });
-  const skip = (page - 1) * limit;
-  const teams = await Team.find({ event: eventId })
-    .select("event members leader createdAt")
-    .skip(skip)
-    .limit(limit)
-    .lean();
-  return JSON.parse(
-    JSON.stringify({ teams, totalTeams, totalPages: Math.ceil(totalTeams / limit), currentPage: page }),
-  );
-}
-
-export async function generateEventParticipantsExcel(eventId: string) {
-  await connectToDatabase();
-  const event = await Event.findById(eventId).lean<IEvent>();
-  if (!event) throw new Error(`Event with ID ${eventId} not found`);
-
-  const teams = await Team.find({ event: eventId })
-    .select("event members leader createdAt")
-    .lean<(ITeam & { createdAt: Date })[]>();
-
-  const allEmails = teams.flatMap((t) => t.members);
-  const uniqueEmails = [...new Set(allEmails)];
-  const normalizedEmails = uniqueEmails.map((e) => e.toLowerCase().trim());
-  const users = await User.find({ email: { $in: normalizedEmails } }).lean<(IUser & { createdAt: Date })[]>();
-  const userMap = new Map(users.map((u) => [u.email, u]));
-
-  const excelData = teams.flatMap((team) => {
-    const leader = userMap.get(team.leader);
-    return team.members.map((memberEmail: string) => {
-      const member = userMap.get(memberEmail);
-      return {
-        Name: member?.fullName || "",
-        Email: member?.email || "",
-        Branch: member?.branch || "",
-        EnrollmentNumber: member?.enrollmentNumber || "",
-        isOutsider: member?.role === "EXTERNAL_USER" ? "Yes" : "No",
-        Mobile: member?.mobileNumber || "",
-        Address: member?.address || "",
-        TeamLeaderName: leader?.fullName || "",
-        TeamLeaderEmail: leader?.email || "",
-        UserCreatedAt: member?.createdAt || "",
-        TeamCreatedAt: team.createdAt || "",
-      };
-    });
-  });
-
-  const totalUsers = users.length;
-  const outsiders = users.filter((u) => u.role === "EXTERNAL_USER").length;
-
-  return JSON.parse(
-    JSON.stringify({ data: excelData, eventName: event.name, stats: { totalUsers, outsiders, insiders: totalUsers - outsiders } }),
-  );
-}
-
 /** How many different fest events these DB events belong to; and whether `newEventId`'s fest event is already among them. */
 export async function getParticipatingEventsCountAction(eventIds: string[], newEventId?: string) {
   await connectToDatabase();
@@ -409,81 +195,12 @@ export async function getParticipatingEventsCountAction(eventIds: string[], newE
 
 // ===================== DEV_ADMIN ONLY =====================
 
-export interface EventStats {
-  totalUsers: number;
-  internalCount: number;
-  externalCount: number;
-  eventStats: Array<{
-    eventId: string;
-    name: string;
-    registered: number;
-    limit: number | null;
-    status: string;
-  }>;
-}
-
-export async function getEventStatsAction(): Promise<EventStats> {
-  await connectToDatabase();
-  const totalUsers = await User.countDocuments({ role: { $in: ["INTERNAL_USER", "EXTERNAL_USER"] } });
-  const internalCount = await User.countDocuments({ role: "INTERNAL_USER" });
-  const externalCount = await User.countDocuments({ role: "EXTERNAL_USER" });
-
-  const events = await Event.find().lean<IEvent[]>();
-  const eventStats = await Promise.all(
-    events.map(async (event) => {
-      const registered = await Team.countDocuments({ event: event._id });
-      return {
-        eventId: event._id.toString(),
-        name: event.name,
-        registered,
-        limit: event.maxParticipants ?? null,
-        status: event.status,
-      };
-    }),
-  );
-
-  return JSON.parse(JSON.stringify({ totalUsers, internalCount, externalCount, eventStats }));
-}
-
-export async function createEventAction(
-  data: Partial<IEvent>,
-  performedById: string,
-) {
-  await connectToDatabase();
-  const performer = await User.findById(performedById);
-  if (!performer || !["DEV_ADMIN", "MANAGEMENT_ADMIN"].includes(performer.role)) {
-    throw new Error("Unauthorized");
-  }
-  const newEvent = new Event({ ...data, status: data.status ?? "DRAFT" });
-  await newEvent.save();
-  return JSON.parse(JSON.stringify(newEvent));
-}
-
-export async function updateEventAction(
-  eventId: string,
-  data: Partial<IEvent>,
-  performedById: string,
-) {
-  await connectToDatabase();
-  const performer = await User.findById(performedById);
-  if (!performer || !["DEV_ADMIN", "MANAGEMENT_ADMIN"].includes(performer.role)) {
-    throw new Error("Unauthorized");
-  }
-  const event = await Event.findByIdAndUpdate(eventId, data, { new: true });
-  if (!event) throw new Error("Event not found");
-  return JSON.parse(JSON.stringify(event));
-}
-
 export async function updateEventStatusAction(
   eventId: string,
   status: IEvent["status"],
-  performedById: string,
 ) {
+  const performer = await requireRole("DEV_ADMIN");
   await connectToDatabase();
-  const performer = await User.findById(performedById);
-  if (!performer || performer.role !== "DEV_ADMIN") {
-    throw new Error("Only DEV_ADMIN can change event registration status");
-  }
   const event = await Event.findByIdAndUpdate(eventId, { status }, { new: true });
   if (!event) throw new Error("Event not found");
 
@@ -492,7 +209,7 @@ export async function updateEventStatusAction(
     targetId: event._id,
     targetType: "Event",
     performedBy: performer._id,
-    metadata: { status },
+    metadata: { status, name: event.name },
   }).save();
 
   return JSON.parse(JSON.stringify(event));
@@ -501,13 +218,9 @@ export async function updateEventStatusAction(
 export async function updateEventFeesAction(
   eventId: string,
   fees: { internalFee?: number; externalFee?: number; prizeMoney?: number; maxParticipants?: number; reason?: string },
-  performedById: string,
 ) {
+  const performer = await requireRole("DEV_ADMIN");
   await connectToDatabase();
-  const performer = await User.findById(performedById);
-  if (!performer || performer.role !== "DEV_ADMIN") {
-    throw new Error("Only DEV_ADMIN can change event fees");
-  }
   const event = await Event.findById(eventId);
   if (!event) throw new Error("Event not found");
 
@@ -527,7 +240,34 @@ export async function updateEventFeesAction(
     $push: { feeHistory: historyEntry },
   });
 
+  await new AuditLog({
+    action: "EVENT_FEES_CHANGE",
+    targetId: event._id,
+    targetType: "Event",
+    performedBy: performer._id,
+    reason: fees.reason,
+    metadata: { name: event.name, internalFee: fees.internalFee, externalFee: fees.externalFee, prizeMoney: fees.prizeMoney, maxParticipants: fees.maxParticipants },
+  }).save();
+
   return { success: true };
+}
+
+/** Sets the same status on every event of one fest (e.g. all 6 Drobotics competitions). */
+export async function setFestStatusAction(mainEvent: string, status: IEvent["status"]) {
+  const performer = await requireRole("DEV_ADMIN");
+  if (!mainEvent) throw new Error("Missing fest");
+  await connectToDatabase();
+  const events = await Event.find({ mainEvent }).select("_id name").lean<{ _id: Types.ObjectId; name: string }[]>();
+  if (!events.length) throw new Error("No events found for this fest");
+  await Event.updateMany({ mainEvent }, { status });
+  await AuditLog.insertMany(events.map((e) => ({
+    action: "EVENT_STATUS_CHANGE",
+    targetId: e._id,
+    targetType: "Event",
+    performedBy: performer._id,
+    metadata: { status, name: e.name, fest: mainEvent },
+  })));
+  return { updated: events.length };
 }
 
 // ===================== PARTICIPANT: cart + unregister =====================

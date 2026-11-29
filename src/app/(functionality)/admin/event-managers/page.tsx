@@ -61,7 +61,7 @@ export default async function AdminEventManagersPage({
         <div className="flex items-center flex-wrap justify-between gap-x-4 gap-y-3">
           <div>
             <TicketTitle className="mb-2 text-3xl leading-[1.1] break-words sm:text-5xl">Event managers</TicketTitle>
-            <p className="text-xs text-slate-500 mt-0.5">{total} accounts</p>
+            <p className="text-xs text-[#1c1812]/65 mt-0.5">{total} accounts</p>
           </div>
           <div className="flex items-center gap-3">
             {user.role === "DEV_ADMIN" && (

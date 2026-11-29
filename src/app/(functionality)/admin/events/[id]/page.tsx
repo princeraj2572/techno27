@@ -65,7 +65,7 @@ export default async function AdminEventDetailPage({
       {/* Header */}
       <div className="flex items-start flex-wrap justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
-          <Link href="/admin/events" className="mb-1 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-[#0f6b63] tap-target">
+          <Link href="/admin/events" className="mb-1 inline-flex items-center gap-1 text-xs text-[#1c1812]/65 hover:text-[#0f6b63] tap-target">
             <ChevronLeft className="h-3.5 w-3.5" /> {fest ? fest.name : "Events"}
           </Link>
           <TicketTitle className="mb-2 break-words text-3xl leading-[1.1] sm:text-5xl">{title}</TicketTitle>

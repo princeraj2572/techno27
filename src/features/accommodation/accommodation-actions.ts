@@ -4,6 +4,7 @@ import { Accommodation, IAccommodation } from "@/features/accommodation/accommod
 import { IUser, User } from "@/features/users/user.model";
 import { ITeam, Team } from "@/features/teams/team.model";
 import { getUser } from "@/features/users/user-actions";
+import { requireRole, STAFF } from "@/lib/require-role";
 
 interface AccommodationDetails {
   arrivalTime: Date;
@@ -51,6 +52,7 @@ interface AccommodationWithUser {
 }
 
 export async function getAccommodationCounts() {
+  await requireRole(...STAFF);
   await connectToDatabase();
   const [total, male, female, other] = await Promise.all([
     Accommodation.countDocuments(),
@@ -68,6 +70,7 @@ export async function getAccommodationsByGender(
   page: number = 1,
   limit: number = 25,
 ): Promise<{ rows: AccommodationWithUser[]; total: number }> {
+  await requireRole(...STAFF);
   await connectToDatabase();
   const total = await Accommodation.countDocuments({ gender });
   const accommodations = await Accommodation.find({ gender })

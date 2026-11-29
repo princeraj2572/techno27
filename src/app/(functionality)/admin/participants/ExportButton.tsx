@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Download, Loader2, AlertCircle } from "lucide-react";
+import { notify, reason } from "@/lib/notify";
 
 interface Props {
   q: string;
@@ -29,7 +30,7 @@ export default function ExportButton({ q, type, branch, department, semester }: 
       const url = `/api/export/registrations${params.toString() ? `?${params}` : ""}`;
 
       const res = await fetch(url);
-      if (!res.ok || !res.body) throw new Error("Export failed");
+      if (!res.ok || !res.body) throw new Error(res.status === 401 ? "Your session ended. Sign in again." : "The server couldn't build the file.");
 
       const contentLength = res.headers.get("Content-Length");
       const total = contentLength ? parseInt(contentLength, 10) : 0;
@@ -62,8 +63,10 @@ export default function ExportButton({ q, type, branch, department, semester }: 
       URL.revokeObjectURL(blobUrl);
 
       setProgress(100);
+      notify.success("Download started", "The participant list is saved to your downloads.");
       setTimeout(() => { setStatus("idle"); setProgress(null); }, 600);
-    } catch {
+    } catch (e) {
+      notify.error("Couldn't download the list", reason(e, "Try again."));
       setStatus("error");
       setTimeout(() => setStatus("idle"), 3000);
     }
@@ -82,7 +85,7 @@ export default function ExportButton({ q, type, branch, department, semester }: 
         </>
       ) : status === "error" ? (
         <>
-          <AlertCircle className="h-3.5 w-3.5 text-red-500 shrink-0" /> Failed — retry
+          <AlertCircle className="h-3.5 w-3.5 text-[#a1001a] shrink-0" /> Failed — retry
         </>
       ) : (
         <>

@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import { assertLoadtestEnabled } from "@/app/api/loadtest/_guard";
 import { connectToDatabase } from "@/lib/mongodb";
 import { User } from "@/features/users/user.model";
 import { Event } from "@/features/events/event.model";
 
 // One-time seed endpoint — creates test accounts if they don't exist.
-// Hit GET /api/seed/init once in dev, then remove this file.
+// Load testing only: disabled unless ALLOW_LOADTEST=true (see LOAD_TESTING.md).
 
 const ACCOUNTS = [
   {
@@ -86,6 +87,10 @@ const ACCOUNTS = [
 ];
 
 export async function GET() {
+  // load-test setup only: 404 unless ALLOW_LOADTEST=true (never on the live server)
+  const blocked = assertLoadtestEnabled();
+  if (blocked) return blocked;
+
   try {
     await connectToDatabase();
 

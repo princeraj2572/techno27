@@ -11,6 +11,7 @@ import FilterForm from "../FilterForm";
 import { Download, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { TicketTitle } from "@/components/indie/gold-poster";
+import { literalRegex } from "@/lib/search";
 
 async function getData(params: { q: string; event: string; page: number; limit: number }) {
   const { q, event, page, limit } = params;
@@ -18,7 +19,7 @@ async function getData(params: { q: string; event: string; page: number; limit: 
 
   const filter: Record<string, unknown> = {};
   if (event) filter.event = event;
-  if (q) filter.$or = [{ leader: new RegExp(q, "i") }];
+  if (q) filter.$or = [{ leader: literalRegex(q) }, { members: literalRegex(q) }];
 
   const [teams, total] = await Promise.all([
     Team.find(filter)
@@ -95,10 +96,10 @@ export default async function ReportEventParticipantsPage({
         <div className="flex items-center flex-wrap justify-between gap-x-4 gap-y-3">
           <div>
             <TicketTitle className="mb-2 text-3xl leading-[1.1] break-words sm:text-5xl">Event Participants</TicketTitle>
-            <p className="text-xs text-slate-500 mt-0.5">{total} team(s) found</p>
+            <p className="text-xs text-[#1c1812]/65 mt-0.5">{total} team(s) found</p>
           </div>
           <div className="flex items-center gap-3">
-            <a href={exportHref} download className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-600 hover:text-teal-700 border border-teal-200 rounded-lg px-3 py-2">
+            <a href={exportHref} download className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0f6b63] hover:text-[#0f6b63] border border-[#0f6b63]/40 rounded-lg px-3 py-2">
               <Download className="h-3.5 w-3.5" />
               {q || event ? "Export filtered" : "Download Excel"}
             </a>
@@ -118,8 +119,8 @@ export default async function ReportEventParticipantsPage({
         {/* Data */}
         <div className="space-y-2">
           {rows.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-slate-100 py-10 text-center">
-              <p className="text-sm text-slate-500">No results</p>
+            <div className="rounded-2xl border-[3px] border-dashed border-[#1c1812]/40 bg-[#f6efdf] py-10 text-center">
+              <p className="text-sm text-[#1c1812]/65">No results</p>
             </div>
           ) : (
             rows.map((t: {
@@ -127,17 +128,17 @@ export default async function ReportEventParticipantsPage({
               event?: { name?: string; category?: string };
               leaderUser?: { fullName?: string };
             }) => (
-              <div key={t._id} className="bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] border-l-[6px] border-l-teal-300 rounded-2xl px-4 py-3.5 flex items-center gap-3">
-                <div className="w-7 h-7 rounded-full bg-teal-100 flex items-center justify-center text-xs font-bold text-teal-700 shrink-0">
+              <div key={t._id} className="bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] border-l-[6px] border-l-[#0f6b63]/50 rounded-2xl px-4 py-3.5 flex items-center gap-3">
+                <div className="w-7 h-7 rounded-full bg-[#d9efe9] flex items-center justify-center text-xs font-bold text-[#0f6b63] shrink-0">
                   {(t.leaderUser?.fullName ?? t.leader)[0]?.toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-slate-900 truncate">{t.leaderUser?.fullName ?? t.leader}</p>
-                  <p className="text-xs text-slate-500 truncate">{t.leader}</p>
+                  <p className="text-sm font-semibold text-[#1c1812] truncate">{t.leaderUser?.fullName ?? t.leader}</p>
+                  <p className="text-xs text-[#1c1812]/65 truncate">{t.leader}</p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-xs font-medium text-slate-700 truncate max-w-[160px]">{t.event?.name ?? "—"}</p>
-                  <p className="text-xs text-slate-500">{t.members.length} member(s)</p>
+                  <p className="text-xs font-medium text-[#1c1812]/85 truncate max-w-[160px]">{t.event?.name ?? "—"}</p>
+                  <p className="text-xs text-[#1c1812]/65">{t.members.length} member(s)</p>
                 </div>
               </div>
             ))
@@ -147,7 +148,7 @@ export default async function ReportEventParticipantsPage({
         {/* Pagination */}
         {totalPages > 1 && (
           <div className="flex items-center justify-between pt-2">
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#1c1812]/65">
               {(page - 1) * limit + 1}–{Math.min(page * limit, total)} of {total}
             </p>
             <div className="flex items-center gap-2">
@@ -158,7 +159,7 @@ export default async function ReportEventParticipantsPage({
               ) : (
                 <Button variant="outline" size="sm" className="h-8 text-xs" disabled>← Prev</Button>
               )}
-              <span className="text-xs text-slate-500">{page} / {totalPages}</span>
+              <span className="text-xs text-[#1c1812]/65">{page} / {totalPages}</span>
               {page < totalPages ? (
                 <Button variant="outline" size="sm" className="h-8 text-xs" asChild>
                   <Link href={`${baseUrl}&page=${page + 1}`}>Next <ChevronRight className="h-3 w-3 ml-0.5" /></Link>

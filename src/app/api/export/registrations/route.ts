@@ -6,6 +6,7 @@ import { User } from "@/features/users/user.model";
 import { Team } from "@/features/teams/team.model";
 import * as XLSX from "xlsx";
 import { branchFilterValue } from "@/data/opju-academics";
+import { literalRegex } from "@/lib/search";
 
 function getSecret() {
   const s = process.env.JWT_SECRET;
@@ -49,7 +50,7 @@ export async function GET(req: NextRequest) {
   if (semester)   filter.semester   = semester;
 
   if (q) {
-    const r = new RegExp(q, "i");
+    const r = literalRegex(q);
     filter.$or = [
       { fullName: r }, { email: r }, { mobileNumber: r },
       { enrollmentNumber: r }, { participantId: r }, { collegeName: r },

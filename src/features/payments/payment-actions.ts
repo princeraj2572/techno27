@@ -5,6 +5,9 @@ import { Team, ITeam } from "@/features/teams/team.model";
 import { Transaction, ITransaction } from "@/features/payments/transaction.model";
 import { User, IUser } from "@/features/users/user.model";
 import { SOLO_FEE_1, TEAM_FEE, calculatePayAmount } from "@/features/payments/payment-constants";
+import { AuditLog } from "@/features/management/auditLog.model";
+import { requireRole, requireSelfOrStaff, STAFF } from "@/lib/require-role";
+import { literalRegex } from "@/lib/search";
 
 // ─── Submit a transaction ID (external user) ──────────────────────────────
 export async function addTransactionIdAction(
@@ -12,6 +15,7 @@ export async function addTransactionIdAction(
   userEmail: string,
   currentPayAmount: number,
 ): Promise<ITransaction> {
+  await requireSelfOrStaff(userEmail); // participants file payments only for themselves
   await connectToDatabase();
   const newTx = new Transaction({
     transactionId,
@@ -30,14 +34,9 @@ export async function recordPaymentAction(
   transactionId: string,
   userEmail: string,
   amountReceived: number,
-  performedById: string,
 ): Promise<{ success: boolean; cleared?: boolean }> {
+  const performer = await requireRole("DEV_ADMIN");
   await connectToDatabase();
-
-  const performer = await User.findById(performedById).lean<IUser>();
-  if (!performer || performer.role !== "DEV_ADMIN") {
-    throw new Error("Unauthorized — only DEV_ADMIN can record payments");
-  }
 
   const existing = await Transaction.findOne({ transactionId });
   if (existing) throw new Error("Transaction ID already exists");
@@ -58,16 +57,8 @@ export async function recordPaymentAction(
     cleared = true;
   }
 
+  await new AuditLog({ action: "PAYMENT_RECORDED", targetType: "Transaction", performedBy: performer._id, metadata: { transactionId, userEmail, amount: amountReceived, cleared } }).save();
   return { success: true, cleared };
-}
-
-// ─── Get all transactions for a user ──────────────────────────────────────
-export async function getTransactionsByUserEmail(
-  userEmail: string,
-): Promise<(ITransaction & { createdAt: Date })[]> {
-  await connectToDatabase();
-  const txs = await Transaction.find({ userEmail }).sort({ createdAt: -1 }).lean<ITransaction[]>();
-  return JSON.parse(JSON.stringify(txs));
 }
 
 // ─── Payment summary for a single external user ───────────────────────────
@@ -92,6 +83,7 @@ export interface IPaymentSummary {
 export async function getPaymentSummaryForUser(
   email: string,
 ): Promise<IPaymentSummary> {
+  await requireSelfOrStaff(email);
   await connectToDatabase();
 
   // Teams the user leads
@@ -146,14 +138,9 @@ export async function getPaymentSummaryForUser(
 export async function acknowledgeTransactionAction(
   transactionId: string,
   amountReceived: number,
-  performedById: string,
 ): Promise<{ success: boolean; cleared?: boolean }> {
+  const performer = await requireRole("DEV_ADMIN");
   await connectToDatabase();
-
-  const performer = await User.findById(performedById).lean<IUser>();
-  if (!performer || performer.role !== "DEV_ADMIN") {
-    throw new Error("Unauthorized — only DEV_ADMIN can acknowledge transactions");
-  }
 
   const tx = await Transaction.findOne({ transactionId });
   if (!tx) throw new Error("Transaction not found");
@@ -176,6 +163,7 @@ export async function acknowledgeTransactionAction(
     cleared = true;
   }
 
+  await new AuditLog({ action: "PAYMENT_CONFIRMED", targetId: tx._id, targetType: "Transaction", performedBy: performer._id, metadata: { transactionId, userEmail: tx.userEmail, amount: amountReceived, cleared } }).save();
   return { success: true, cleared };
 }
 
@@ -205,13 +193,22 @@ export interface IPaymentData {
 export async function getPaymentData(
   page: number = 1,
   limit: number = 25,
+  search: string = "",
 ): Promise<{ rows: IPaymentData[]; total: number }> {
+  await requireRole(...STAFF);
   await connectToDatabase();
 
-  const filter = {
+  const filter: Record<string, unknown> = {
     role: "EXTERNAL_USER",
     $expr: { $gte: [{ $size: "$teams" }, 1] },
   };
+  // search by name, email, participant ID, or a transaction ID they submitted (matched literally)
+  const term = search.trim().slice(0, 100);
+  if (term) {
+    const rx = literalRegex(term);
+    const txEmails = await Transaction.distinct("userEmail", { transactionId: rx });
+    filter.$or = [{ fullName: rx }, { email: rx }, { participantId: rx }, { email: { $in: txEmails } }];
+  }
 
   const [users, total] = await Promise.all([
     User.find(filter)
@@ -281,6 +278,7 @@ export async function getPaymentData(
 // the current page) based on the stored clearanceApproval flag, which the
 // same acknowledge/record actions above keep in sync with payClearance.
 export async function getPaymentStatusCounts(): Promise<{ cleared: number; pending: number }> {
+  await requireRole(...STAFF);
   await connectToDatabase();
   const [clearedEmails, pendingEmails] = await Promise.all([
     Transaction.distinct("userEmail", { clearanceApproval: true }),

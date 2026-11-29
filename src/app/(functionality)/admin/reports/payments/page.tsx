@@ -10,6 +10,7 @@ import FilterForm from "../FilterForm";
 import { Download, ChevronRight, CheckCircle2, Clock } from "lucide-react";
 import Link from "next/link";
 import { TicketTitle } from "@/components/indie/gold-poster";
+import { literalRegex } from "@/lib/search";
 
 type PayRow = {
   email: string; fullName: string; participantId?: string;
@@ -23,7 +24,7 @@ async function getData(params: { q: string; status: string; page: number; limit:
 
   const userFilter: Record<string, unknown> = { role: "EXTERNAL_USER" };
   if (q) {
-    const r = new RegExp(q, "i");
+    const r = literalRegex(q);
     userFilter.$or = [{ fullName: r }, { email: r }];
   }
 
@@ -101,10 +102,10 @@ export default async function ReportPaymentsPage({
         <div className="flex items-center flex-wrap justify-between gap-x-4 gap-y-3">
           <div>
             <TicketTitle className="mb-2 text-3xl leading-[1.1] break-words sm:text-5xl">Payment Report</TicketTitle>
-            <p className="text-xs text-slate-500 mt-0.5">{total} participant(s)</p>
+            <p className="text-xs text-[#1c1812]/65 mt-0.5">{total} participant(s)</p>
           </div>
           <div className="flex items-center gap-3">
-            <a href={exportHref} download className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 hover:text-emerald-700 border border-emerald-200 rounded-lg px-3 py-2">
+            <a href={exportHref} download className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0f6b63] hover:text-[#0f6b63] border border-[#0f6b63]/40 rounded-lg px-3 py-2">
               <Download className="h-3.5 w-3.5" />
               {q || status ? "Export filtered" : "Download Excel"}
             </a>
@@ -119,32 +120,32 @@ export default async function ReportPaymentsPage({
 
         <div className="space-y-2">
           {rows.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-slate-100 py-10 text-center">
-              <p className="text-sm text-slate-500">No results</p>
+            <div className="rounded-2xl border-[3px] border-dashed border-[#1c1812]/40 bg-[#f6efdf] py-10 text-center">
+              <p className="text-sm text-[#1c1812]/65">No results</p>
             </div>
           ) : (
             rows.map((p: PayRow) => (
               <div key={p.email} className={`bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] border-l-[6px] ${
-                p.payClearance ? "border-l-emerald-500" : "border-l-amber-400"
+                p.payClearance ? "border-l-[#0f6b63]" : "border-l-[#e9a11a]"
               } rounded-2xl px-4 py-3.5 flex items-center gap-3`}>
-                <div className="w-7 h-7 rounded-full bg-amber-100 flex items-center justify-center text-xs font-bold text-amber-700 shrink-0">
+                <div className="w-7 h-7 rounded-full bg-[#fde9a8] flex items-center justify-center text-xs font-bold text-[#8a5a00] shrink-0">
                   {p.fullName[0]?.toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-slate-900 truncate">{p.fullName}</p>
-                  <p className="text-xs text-slate-500 truncate">{p.email}</p>
-                  {p.participantId && <code className="text-[10px] font-mono text-slate-500">{p.participantId}</code>}
+                  <p className="text-sm font-semibold text-[#1c1812] truncate">{p.fullName}</p>
+                  <p className="text-xs text-[#1c1812]/65 truncate">{p.email}</p>
+                  {p.participantId && <code className="text-[10px] font-mono text-[#1c1812]/65">{p.participantId}</code>}
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-sm font-bold text-slate-900">₹{p.payableAmount}</p>
-                  <p className="text-xs text-slate-500">{p.txCount} tx</p>
+                  <p className="text-sm font-bold text-[#1c1812]">₹{p.payableAmount}</p>
+                  <p className="text-xs text-[#1c1812]/65">{p.txCount} tx</p>
                 </div>
                 {p.payClearance ? (
-                  <span className="text-xs font-medium text-emerald-600 flex items-center gap-1 shrink-0">
+                  <span className="text-xs font-medium text-[#0f6b63] flex items-center gap-1 shrink-0">
                     <CheckCircle2 className="h-3.5 w-3.5" /> Cleared
                   </span>
                 ) : (
-                  <span className="text-xs font-medium text-amber-600 flex items-center gap-1 shrink-0">
+                  <span className="text-xs font-medium text-[#8a5a00] flex items-center gap-1 shrink-0">
                     <Clock className="h-3.5 w-3.5" /> Pending
                   </span>
                 )}
@@ -155,7 +156,7 @@ export default async function ReportPaymentsPage({
 
         {totalPages > 1 && (
           <div className="flex items-center justify-between pt-2">
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#1c1812]/65">
               {(page - 1) * limit + 1}–{Math.min(page * limit, total)} of {total}
             </p>
             <div className="flex items-center gap-2">
@@ -166,7 +167,7 @@ export default async function ReportPaymentsPage({
               ) : (
                 <Button variant="outline" size="sm" className="h-8 text-xs" disabled>← Prev</Button>
               )}
-              <span className="text-xs text-slate-500">{page} / {totalPages}</span>
+              <span className="text-xs text-[#1c1812]/65">{page} / {totalPages}</span>
               {page < totalPages ? (
                 <Button variant="outline" size="sm" className="h-8 text-xs" asChild>
                   <Link href={`${baseUrl}&page=${page + 1}`}>Next <ChevronRight className="h-3 w-3 ml-0.5" /></Link>

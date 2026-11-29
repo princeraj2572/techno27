@@ -32,7 +32,6 @@ async function getSystemStats() {
     isConnected,
     readyState: conn.readyState,
     dbName: conn.name ?? "unknown",
-    host: conn.host ?? "unknown",
     collectionStats,
   };
 }
@@ -52,7 +51,6 @@ export default async function DevSystemPage() {
     isConnected: false,
     readyState: 0,
     dbName: "unknown",
-    host: "unknown",
     collectionStats: [],
   }));
 
@@ -66,25 +64,23 @@ export default async function DevSystemPage() {
         <div className="flex items-center flex-wrap justify-between gap-x-4 gap-y-3">
           <div>
             <TicketTitle className="mb-2 text-3xl leading-[1.1] break-words sm:text-5xl">System</TicketTitle>
-            <p className="text-xs text-slate-500 mt-0.5">DB health &amp; stats</p>
+            <p className="text-xs text-[#1c1812]/65 mt-0.5">DB health &amp; stats</p>
           </div>
         </div>
 
         {/* Connection status card */}
-        <div className={`rounded-2xl border px-5 py-5 flex items-center gap-4 ${
-          stats.isConnected ? "border-emerald-200 bg-emerald-50" : "border-red-200 bg-red-50"
+        <div className={`rounded-2xl border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] px-5 py-5 flex items-center gap-4 ${
+          stats.isConnected ? "bg-[#d9efe9]" : "bg-[#f9dcd5]"
         }`}>
           {stats.isConnected
-            ? <CheckCircle2 className="h-6 w-6 text-emerald-600 shrink-0" />
-            : <XCircle className="h-6 w-6 text-red-500 shrink-0" />}
+            ? <CheckCircle2 className="h-6 w-6 text-[#0f6b63] shrink-0" />
+            : <XCircle className="h-6 w-6 text-[#a1001a] shrink-0" />}
           <div>
-            <p className={`text-sm font-bold ${stats.isConnected ? "text-emerald-800" : "text-red-800"}`}>
+            <p className={`text-sm font-bold ${stats.isConnected ? "text-[#0b4f49]" : "text-[#7a0014]"}`}>
               MongoDB {READY_STATE[stats.readyState] ?? "Unknown"}
             </p>
-            <p className="text-xs text-slate-500 mt-0.5">
-              <code className="font-mono">{stats.dbName}</code>
-              {" · "}
-              <code className="font-mono">{stats.host}</code>
+            <p className="text-xs text-[#1c1812]/65 mt-0.5">
+              Database <code className="font-mono">{stats.dbName}</code>
             </p>
           </div>
         </div>
@@ -96,31 +92,31 @@ export default async function DevSystemPage() {
             <p className="text-3xl font-bold text-white tabular-nums mt-1">{totalDocs.toLocaleString()}</p>
           </div>
           <div className="bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] rounded-2xl px-5 py-4">
-            <p className="text-xs font-medium text-slate-500">Collections</p>
-            <p className="text-3xl font-bold text-slate-900 tabular-nums mt-1">{stats.collectionStats.length}</p>
-            <p className="text-xs text-slate-500 mt-1">NODE_ENV: <code className="font-mono">{process.env.NODE_ENV ?? "unknown"}</code></p>
+            <p className="text-xs font-medium text-[#1c1812]/65">Collections</p>
+            <p className="text-3xl font-bold text-[#1c1812] tabular-nums mt-1">{stats.collectionStats.length}</p>
+            <p className="text-xs text-[#1c1812]/65 mt-1">NODE_ENV: <code className="font-mono">{process.env.NODE_ENV ?? "unknown"}</code></p>
           </div>
         </div>
 
         {/* Collection counts */}
         <div className="bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] rounded-2xl px-5 py-5">
-          <p className="text-xs font-semibold text-slate-500 mb-4">Collection counts</p>
+          <p className="text-xs font-semibold text-[#1c1812]/65 mb-4">Collection counts</p>
           {stats.collectionStats.length === 0 ? (
-            <p className="text-sm text-slate-500">No collections found or DB not connected.</p>
+            <p className="text-sm text-[#1c1812]/65">No collections found or DB not connected.</p>
           ) : (
             <div className="space-y-0">
               {stats.collectionStats.map((col, i) => (
-                <div key={col.name} className={`flex items-center justify-between py-2.5 ${i < stats.collectionStats.length - 1 ? "border-b border-slate-50" : ""}`}>
-                  <code className="text-xs font-mono text-slate-600">{col.name}</code>
+                <div key={col.name} className={`flex items-center justify-between py-2.5 ${i < stats.collectionStats.length - 1 ? "border-b border-[#1c1812]/5" : ""}`}>
+                  <code className="text-xs font-mono text-[#1c1812]/75">{col.name}</code>
                   <div className="flex items-center gap-3">
                     {/* Mini fill bar */}
-                    <div className="w-20 h-1 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="w-20 h-1 bg-[#efe4cc] rounded-full overflow-hidden">
                       <div
                         className="h-full bg-[#0f6b63] rounded-full"
                         style={{ width: `${Math.min((col.count / Math.max(totalDocs, 1)) * 100 * 3, 100)}%` }}
                       />
                     </div>
-                    <span className="text-sm font-semibold text-slate-900 tabular-nums w-12 text-right">{col.count}</span>
+                    <span className="text-sm font-semibold text-[#1c1812] tabular-nums w-12 text-right">{col.count}</span>
                   </div>
                 </div>
               ))}

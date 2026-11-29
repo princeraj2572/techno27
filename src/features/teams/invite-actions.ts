@@ -7,6 +7,14 @@ import { User } from "@/features/users/user.model";
 import { getUser } from "@/features/users/user-actions";
 import { getParticipatingEventsCountAction } from "@/features/events/event-actions";
 import { MAX_EXTERNAL_EVENTS } from "@/features/events/data/seed-events";
+import { Event } from "@/features/events/event.model";
+
+/** Joining a team registers you for its event, so it follows the event's registration status. */
+async function assertRegistrationOpen(eventId: unknown) {
+  const event = await Event.findById(eventId).select("name status").lean<{ name: string; status: string }>();
+  if (!event) throw new Error("This event no longer exists.");
+  if (event.status !== "REGISTRATION_OPEN") throw new Error(`Registration for "${event.name}" is not open, so teams can't change right now.`);
+}
 
 export async function sendTeamInviteAction({
   teamId,
@@ -24,6 +32,7 @@ export async function sendTeamInviteAction({
   if (!team) throw new Error(`Team with ID ${teamId} not found`);
   if (team.leader !== user.email) throw new Error("Only the team leader can send invites");
   if (team.members.length >= team.size) throw new Error("Team is already full");
+  await assertRegistrationOpen(team.event);
 
   const newInvite = new Invitation({
     teamId: team._id,
@@ -80,6 +89,8 @@ export async function acceptInviteAction(inviteId: string) {
   if (team.members.includes(invite.inviteeEmail)) {
     throw new Error("Invitee is already a member of the team");
   }
+  await assertRegistrationOpen(team.event);
+  if (team.members.length >= team.size) throw new Error("This team is already full.");
 
   const inviteeUser = await User.findOne({ email: invite.inviteeEmail });
   if (!inviteeUser) throw new Error(`Invitee with email ${invite.inviteeEmail} not found`);
@@ -108,8 +119,12 @@ export async function acceptInviteAction(inviteId: string) {
     throw new Error(`External participants cannot register for more than ${MAX_EXTERNAL_EVENTS} events.`);
   }
 
-  team.members.push(invite.inviteeEmail);
-  await team.save();
+  // add only if there is still room, in one step, so two people accepting at once can't overfill the team
+  const joined = await Team.updateOne(
+    { _id: team._id, members: { $ne: invite.inviteeEmail }, $expr: { $lt: [{ $size: "$members" }, "$size"] } },
+    { $push: { members: invite.inviteeEmail } },
+  );
+  if (joined.modifiedCount !== 1) throw new Error("This team is already full.");
 
   inviteeUser.teams = [...inviteeUser.teams, team._id];
   await inviteeUser.save();

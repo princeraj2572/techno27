@@ -40,11 +40,13 @@ export async function getMyHelpQueriesAction(): Promise<HelpQueryRow[]> {
 }
 
 /** Staff inbox: open questions first, then the latest resolved ones. */
-export async function getHelpQueriesAction(status: "OPEN" | "RESOLVED" = "OPEN"): Promise<HelpQueryRow[]> {
+export async function getHelpQueriesAction(status: "OPEN" | "RESOLVED" = "OPEN", topic?: string): Promise<HelpQueryRow[]> {
   const user = await getUser();
   if (!user || !STAFF.includes(user.role)) throw new Error("Not allowed");
   await connectToDatabase();
-  return plain(await HelpQuery.find({ status }).sort({ createdAt: status === "OPEN" ? 1 : -1 }).limit(200).lean());
+  const q: Record<string, unknown> = { status };
+  if (topic && (HELP_TOPICS as readonly string[]).includes(topic)) q.topic = topic;
+  return plain(await HelpQuery.find(q).sort({ createdAt: status === "OPEN" ? 1 : -1 }).limit(200).lean());
 }
 
 /** Staff reply; replying resolves the question. */

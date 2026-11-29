@@ -4,36 +4,37 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import { TicketTitle } from "@/components/indie/gold-poster";
-import { User, CalendarDays, UsersRound, Zap, Shield, Trash2, UserMinus, Send, Plus, Crown, Check, X, AlertCircle } from "lucide-react";
+import { User, CalendarDays, UsersRound, Zap, Shield, Trash2, UserMinus, Send, Plus, Crown } from "lucide-react";
+import { notify } from "@/lib/notify";
 
 const ROLE_OPTIONS = [
   "DEV_ADMIN", "MANAGEMENT_ADMIN", "EVENT_MANAGER", "INTERNAL_USER", "EXTERNAL_USER",
 ] as const;
 
 const ROLE_CHIP: Record<string, string> = {
-  DEV_ADMIN:        "bg-red-50    text-red-700    border-red-200",
+  DEV_ADMIN:        "bg-[#f9dcd5]    text-[#a1001a]    border-[#a1001a]/30",
   MANAGEMENT_ADMIN: "bg-[#fbe3d9] text-[#a33517] border-[#c8421f]/30",
   EVENT_MANAGER:    "bg-[#e3f1ef]   text-[#0f6b63]   border-[#0f6b63]/30",
   INTERNAL_USER:    "bg-[#e3f1ef]    text-[#0f6b63]    border-[#0f6b63]/30",
-  EXTERNAL_USER:    "bg-amber-50  text-amber-700  border-amber-200",
+  EXTERNAL_USER:    "bg-[#fdf1c8]  text-[#8a5a00]  border-[#e9a11a]/50",
 };
 
 const ROLE_AVATAR: Record<string, string> = {
-  DEV_ADMIN:        "bg-red-100    text-red-700",
+  DEV_ADMIN:        "bg-[#f9dcd5]    text-[#a1001a]",
   MANAGEMENT_ADMIN: "bg-[#fbe3d9] text-[#a33517]",
   EVENT_MANAGER:    "bg-[#e3f1ef]   text-[#0f6b63]",
   INTERNAL_USER:    "bg-[#e3f1ef]    text-[#0f6b63]",
-  EXTERNAL_USER:    "bg-amber-100  text-amber-700",
+  EXTERNAL_USER:    "bg-[#fde9a8]  text-[#8a5a00]",
 };
 
 const STATUS_LABEL: Record<string, { text: string; color: string; bg: string }> = {
-  REGISTRATION_OPEN:   { text: "Open",      color: "text-emerald-700", bg: "bg-emerald-100" },
+  REGISTRATION_OPEN:   { text: "Open",      color: "text-[#0f6b63]", bg: "bg-[#d9efe9]" },
   EVENT_LIVE:          { text: "Live",       color: "text-[#1c1812]",    bg: "bg-[#fde9a8]" },
-  COMPLETED:           { text: "Completed",  color: "text-slate-500",   bg: "bg-slate-100" },
-  CANCELLED:           { text: "Cancelled",  color: "text-red-700",     bg: "bg-red-100" },
-  REGISTRATION_CLOSED: { text: "Closed",     color: "text-amber-700",   bg: "bg-amber-100" },
-  TEMPORARILY_CLOSED:  { text: "Paused",     color: "text-orange-700",  bg: "bg-orange-100" },
-  DRAFT:               { text: "Draft",      color: "text-slate-500",   bg: "bg-slate-100" },
+  COMPLETED:           { text: "Completed",  color: "text-[#1c1812]/65",   bg: "bg-[#efe4cc]" },
+  CANCELLED:           { text: "Cancelled",  color: "text-[#a1001a]",     bg: "bg-[#f9dcd5]" },
+  REGISTRATION_CLOSED: { text: "Closed",     color: "text-[#8a5a00]",   bg: "bg-[#fde9a8]" },
+  TEMPORARILY_CLOSED:  { text: "Paused",     color: "text-[#c8421f]",  bg: "bg-[#ffe0c7]" },
+  DRAFT:               { text: "Draft",      color: "text-[#1c1812]/65",   bg: "bg-[#efe4cc]" },
   UPCOMING:            { text: "Upcoming",   color: "text-[#1c1812]",     bg: "bg-[#fde9a8]" },
 };
 
@@ -62,20 +63,6 @@ type UserDetail = {
 
 type Tab = "profile" | "events" | "teams" | "actions" | "role";
 
-function Toast({ msg, type, onDismiss }: { msg: string; type: "success" | "error"; onDismiss: () => void }) {
-  return (
-    <div className={`fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium max-w-xs ${
-      type === "success" ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-red-50 border-red-200 text-red-800"
-    }`}>
-      {type === "success" ? <Check className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
-      {msg}
-      <button onClick={onDismiss} className="ml-2 text-current opacity-50 hover:opacity-80">
-        <X className="h-3.5 w-3.5" />
-      </button>
-    </div>
-  );
-}
-
 export default function DevUserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [user, setUser] = useState<UserDetail | null>(null);
@@ -84,7 +71,6 @@ export default function DevUserDetailPage() {
   const [allEvents, setAllEvents] = useState<{ _id: string; name: string; status: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<Tab>("profile");
-  const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
 
   // Role tab state
   const [newRole, setNewRole] = useState("");
@@ -96,11 +82,6 @@ export default function DevUserDetailPage() {
   const [inviteTeamId, setInviteTeamId] = useState("");
   const [inviteeEmail, setInviteeEmail] = useState("");
   const [inviting, setInviting] = useState(false);
-
-  function showToast(msg: string, type: "success" | "error") {
-    setToast({ msg, type });
-    setTimeout(() => setToast(null), 4000);
-  }
 
   async function reload() {
     const d = await fetch(`/api/admin/user/${id}`).then((r) => r.json());
@@ -128,6 +109,8 @@ export default function DevUserDetailPage() {
 
   async function handleRoleChange() {
     if (!user || newRole === user.role) return;
+    const roleWord: Record<string, string> = { DEV_ADMIN: "a developer admin", MANAGEMENT_ADMIN: "a management admin", EVENT_MANAGER: "an event manager", INTERNAL_USER: "an OPJU participant", EXTERNAL_USER: "an external participant" };
+    if (!confirm(`Make ${user.fullName} ${roleWord[newRole] ?? newRole}? This changes what they can see and do.`)) return;
     setSavingRole(true);
     try {
       const res = await fetch("/api/admin/user/role", {
@@ -138,12 +121,12 @@ export default function DevUserDetailPage() {
       const d = await res.json();
       if (d.success) {
         setUser((prev) => prev ? { ...prev, role: newRole } : prev);
-        showToast("Role updated successfully.", "success");
+        notify.success("Role updated successfully.");
       } else {
-        showToast(d.error ?? "Failed to update role.", "error");
+        notify.error(d.error ?? "Failed to update role.");
       }
     } catch {
-      showToast("Request failed.", "error");
+      notify.error("Couldn't reach the server", "Check your connection and try again.");
     } finally {
       setSavingRole(false);
     }
@@ -154,10 +137,10 @@ export default function DevUserDetailPage() {
     const res = await fetch(`/api/admin/team/${teamId}`, { method: "DELETE" });
     const d = await res.json();
     if (d.success) {
-      showToast("Team deleted.", "success");
+      notify.success("Team deleted.");
       await reload();
     } else {
-      showToast(d.error ?? "Failed to delete team.", "error");
+      notify.error(d.error ?? "Failed to delete team.");
     }
   }
 
@@ -170,10 +153,10 @@ export default function DevUserDetailPage() {
     });
     const d = await res.json();
     if (d.success) {
-      showToast("Member removed.", "success");
+      notify.success("Member removed.");
       await reload();
     } else {
-      showToast(d.error ?? "Failed to remove member.", "error");
+      notify.error(d.error ?? "Failed to remove member.");
     }
   }
 
@@ -188,14 +171,14 @@ export default function DevUserDetailPage() {
       });
       const d = await res.json();
       if (d.success) {
-        showToast("User registered for the event.", "success");
+        notify.success("User registered for the event.");
         setRegisterEventId("");
         await reload();
       } else {
-        showToast(d.error ?? "Registration failed.", "error");
+        notify.error(d.error ?? "Registration failed.");
       }
     } catch {
-      showToast("Request failed.", "error");
+      notify.error("Couldn't reach the server", "Check your connection and try again.");
     } finally {
       setRegistering(false);
     }
@@ -212,14 +195,14 @@ export default function DevUserDetailPage() {
       });
       const d = await res.json();
       if (d.success) {
-        showToast("Invitation sent.", "success");
+        notify.success("Invitation sent.");
         setInviteeEmail("");
         await reload();
       } else {
-        showToast(d.error ?? "Failed to send invite.", "error");
+        notify.error(d.error ?? "Failed to send invite.");
       }
     } catch {
-      showToast("Request failed.", "error");
+      notify.error("Couldn't reach the server", "Check your connection and try again.");
     } finally {
       setInviting(false);
     }
@@ -228,16 +211,16 @@ export default function DevUserDetailPage() {
   if (loading) return (
     <div className="flex min-h-[60vh] items-center justify-center">
       <div className="space-y-3 animate-pulse w-full max-w-3xl px-4">
-        <div className="h-4 bg-slate-200 rounded w-24" />
-        <div className="h-8 bg-slate-200 rounded w-48" />
-        <div className="h-32 bg-slate-200 rounded-2xl" />
+        <div className="h-4 bg-[#e4d6b8] rounded w-24" />
+        <div className="h-8 bg-[#e4d6b8] rounded w-48" />
+        <div className="h-32 bg-[#e4d6b8] rounded-2xl" />
       </div>
     </div>
   );
 
   if (!user) return (
     <div className="flex min-h-[60vh] items-center justify-center">
-      <p className="text-sm text-slate-500">User not found.</p>
+      <p className="text-sm text-[#1c1812]/65">User not found.</p>
     </div>
   );
 
@@ -281,8 +264,8 @@ export default function DevUserDetailPage() {
     { key: "role",    label: "Role",     icon: <Shield className="h-3.5 w-3.5" /> },
   ];
 
-  const inputCls = "w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#f5c928] focus:border-[#1c1812]/30 transition-all";
-  const selectCls = "w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#f5c928] focus:border-[#1c1812]/30 transition-all";
+  const inputCls = "w-full px-3 py-2 rounded-xl border-2 border-[#1c1812] bg-white text-sm text-[#1c1812]/85 focus:outline-none focus:ring-2 focus:ring-[#f5c928] focus:border-[#1c1812]/30 transition-all";
+  const selectCls = "w-full px-3 py-2 rounded-xl border-2 border-[#1c1812] bg-white text-sm text-[#1c1812]/85 focus:outline-none focus:ring-2 focus:ring-[#f5c928] focus:border-[#1c1812]/30 transition-all";
 
   return (
     <div className="">
@@ -296,21 +279,21 @@ export default function DevUserDetailPage() {
                 <Image
                   src={user.profilePhotoUrl} alt="Profile"
                   width={48} height={48}
-                  className="rounded-full object-cover border border-slate-200 shrink-0"
+                  className="rounded-full object-cover border border-[#1c1812]/20 shrink-0"
                   unoptimized
                 />
               ) : (
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center text-base font-bold shrink-0 ${ROLE_AVATAR[user.role] ?? "bg-slate-100 text-slate-600"}`}>
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center text-base font-bold shrink-0 ${ROLE_AVATAR[user.role] ?? "bg-[#efe4cc] text-[#1c1812]/75"}`}>
                   {user.fullName[0]?.toUpperCase()}
                 </div>
               )}
               <div>
                 <TicketTitle className="mb-2 text-3xl leading-[1.1] break-words sm:text-5xl">{user.fullName}</TicketTitle>
-                <p className="text-xs text-slate-500">{user.email}</p>
+                <p className="text-xs text-[#1c1812]/65">{user.email}</p>
               </div>
             </div>
           </div>
-          <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border shrink-0 mt-1 ${ROLE_CHIP[user.role] ?? "bg-slate-50 text-slate-600 border-slate-200"}`}>
+          <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border shrink-0 mt-1 ${ROLE_CHIP[user.role] ?? "bg-[#f6efdf] text-[#1c1812]/75 border-[#1c1812]/20"}`}>
             {user.role.replace(/_/g, " ")}
           </span>
         </div>
@@ -324,7 +307,7 @@ export default function DevUserDetailPage() {
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-semibold whitespace-nowrap transition-all ${
                 activeTab === tab.key
                   ? "bg-[#0f6b63] text-white"
-                  : "bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] text-slate-600 hover:border-[#1c1812]/30 hover:text-[#0f6b63]"
+                  : "bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] text-[#1c1812]/75 hover:border-[#1c1812]/30 hover:text-[#0f6b63]"
               }`}
             >
               {tab.icon}
@@ -343,13 +326,13 @@ export default function DevUserDetailPage() {
         {/* Profile tab */}
         {activeTab === "profile" && (
           <div className="bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] rounded-2xl px-5 py-5">
-            <p className="text-xs font-semibold text-slate-500 mb-4">Profile details</p>
+            <p className="text-xs font-semibold text-[#1c1812]/65 mb-4">Profile details</p>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
               {profileFields.map(([label, value]) =>
                 value !== undefined && value !== "" ? (
                   <div key={String(label)}>
-                    <dt className="text-xs text-slate-500">{label}</dt>
-                    <dd className="text-sm font-medium text-slate-900 mt-0.5">{String(value)}</dd>
+                    <dt className="text-xs text-[#1c1812]/65">{label}</dt>
+                    <dd className="text-sm font-medium text-[#1c1812] mt-0.5">{String(value)}</dd>
                   </div>
                 ) : null
               )}
@@ -362,24 +345,24 @@ export default function DevUserDetailPage() {
           <div className="">
             {events.length === 0 ? (
               <div className="bg-white/60 border-[3px] border-dashed border-[#1c1812]/30 rounded-2xl py-12 text-center">
-                <CalendarDays className="h-8 w-8 mx-auto mb-3 text-slate-300" />
-                <p className="text-sm font-medium text-slate-500">Not registered in any events</p>
+                <CalendarDays className="h-8 w-8 mx-auto mb-3 text-[#1c1812]/45" />
+                <p className="text-sm font-medium text-[#1c1812]/65">Not registered in any events</p>
               </div>
             ) : (
-              <div className="bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] rounded-2xl overflow-hidden divide-y divide-slate-100">
+              <div className="bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] rounded-2xl overflow-hidden divide-y divide-[#1c1812]/10">
                 {events.map((ev) => {
-                  const label = STATUS_LABEL[ev.status] ?? { text: ev.status, color: "text-slate-500", bg: "bg-slate-100" };
+                  const label = STATUS_LABEL[ev.status] ?? { text: ev.status, color: "text-[#1c1812]/65", bg: "bg-[#efe4cc]" };
                   return (
                     <div key={ev._id} className="flex items-center gap-3 px-4 py-3.5">
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-slate-900 truncate">{ev.name}</p>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <p className="text-sm font-semibold text-[#1c1812] truncate">{ev.name}</p>
+                        <p className="text-xs text-[#1c1812]/65 mt-0.5">
                           {[ev.category, ev.team?.leader === user.email ? "Leader" : "Member"].filter(Boolean).join(" · ")}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         {ev.team?.leader === user.email && (
-                          <Crown className="h-3.5 w-3.5 text-amber-500" />
+                          <Crown className="h-3.5 w-3.5 text-[#8a5a00]" />
                         )}
                         <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${label.bg} ${label.color}`}>
                           {label.text}
@@ -398,30 +381,30 @@ export default function DevUserDetailPage() {
           <div className="space-y-4">
             {teams.length === 0 ? (
               <div className="bg-white/60 border-[3px] border-dashed border-[#1c1812]/30 rounded-2xl py-12 text-center">
-                <UsersRound className="h-8 w-8 mx-auto mb-3 text-slate-300" />
-                <p className="text-sm font-medium text-slate-500">No teams</p>
+                <UsersRound className="h-8 w-8 mx-auto mb-3 text-[#1c1812]/45" />
+                <p className="text-sm font-medium text-[#1c1812]/65">No teams</p>
               </div>
             ) : teams.map((team) => (
               <div key={team._id} className="bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] rounded-2xl overflow-hidden">
                 {/* Team header */}
-                <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-100">
+                <div className="flex items-center justify-between px-4 py-3.5 border-b border-[#1c1812]/10">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-900 truncate">{team.event?.name ?? "Unknown event"}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-sm font-semibold text-[#1c1812] truncate">{team.event?.name ?? "Unknown event"}</p>
+                    <p className="text-xs text-[#1c1812]/65 mt-0.5">
                       {team.leader === user.email ? "Leader" : "Member"} · {team.members.length} member{team.members.length !== 1 ? "s" : ""}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {team.event && (
                       <span className={`text-xs font-semibold px-2 py-1 rounded-full shrink-0 ${
-                        (STATUS_LABEL[team.event.status] ?? { bg: "bg-slate-100" }).bg
-                      } ${(STATUS_LABEL[team.event.status] ?? { color: "text-slate-500" }).color}`}>
+                        (STATUS_LABEL[team.event.status] ?? { bg: "bg-[#efe4cc]" }).bg
+                      } ${(STATUS_LABEL[team.event.status] ?? { color: "text-[#1c1812]/65" }).color}`}>
                         {(STATUS_LABEL[team.event.status] ?? { text: team.event.status }).text}
                       </span>
                     )}
                     <button
                       onClick={() => handleDeleteTeam(team._id)}
-                      className="p-1.5 rounded-lg hover:bg-red-50 text-slate-500 hover:text-red-600 transition-colors"
+                      className="p-1.5 rounded-lg hover:bg-[#f9dcd5] text-[#1c1812]/65 hover:text-[#a1001a] transition-colors"
                       title="Delete team"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -430,23 +413,23 @@ export default function DevUserDetailPage() {
                 </div>
 
                 {/* Members list */}
-                <div className="divide-y divide-slate-50">
+                <div className="divide-y divide-[#1c1812]/10">
                   {team.memberUsers.map((member) => (
                     <div key={member._id} className="flex items-center gap-2.5 px-4 py-2.5">
-                      <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${ROLE_AVATAR[member.role] ?? "bg-slate-100 text-slate-600"}`}>
+                      <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${ROLE_AVATAR[member.role] ?? "bg-[#efe4cc] text-[#1c1812]/75"}`}>
                         {member.fullName[0]?.toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-slate-800 truncate">{member.fullName}</p>
-                        <p className="text-xs text-slate-500 truncate">{member.email}</p>
+                        <p className="text-xs font-semibold text-[#1c1812] truncate">{member.fullName}</p>
+                        <p className="text-xs text-[#1c1812]/65 truncate">{member.email}</p>
                       </div>
                       {member.email === team.leader && (
-                        <Crown className="h-3 w-3 text-amber-500 shrink-0" />
+                        <Crown className="h-3 w-3 text-[#8a5a00] shrink-0" />
                       )}
                       {member.email !== team.leader && (
                         <button
                           onClick={() => handleRemoveMember(team._id, member.email)}
-                          className="p-1 rounded hover:bg-red-50 text-slate-300 hover:text-red-500 transition-colors shrink-0"
+                          className="p-1 rounded hover:bg-[#f9dcd5] text-[#1c1812]/45 hover:text-[#a1001a] transition-colors shrink-0"
                           title="Remove member"
                         >
                           <UserMinus className="h-3.5 w-3.5" />
@@ -458,11 +441,11 @@ export default function DevUserDetailPage() {
 
                 {/* Pending invites */}
                 {team.pendingInvites.length > 0 && (
-                  <div className="border-t border-slate-100 px-4 py-2.5">
-                    <p className="text-xs text-slate-500 mb-1.5">Pending invites</p>
+                  <div className="border-t border-[#1c1812]/10 px-4 py-2.5">
+                    <p className="text-xs text-[#1c1812]/65 mb-1.5">Pending invites</p>
                     <div className="flex flex-wrap gap-1.5">
                       {team.pendingInvites.map((inv) => (
-                        <span key={inv.inviteeEmail} className="text-xs bg-amber-50 border border-amber-200 text-amber-700 px-2 py-0.5 rounded-full">
+                        <span key={inv.inviteeEmail} className="text-xs bg-[#fdf1c8] border border-[#e9a11a]/50 text-[#8a5a00] px-2 py-0.5 rounded-full">
                           {inv.inviteeEmail}
                         </span>
                       ))}
@@ -481,12 +464,12 @@ export default function DevUserDetailPage() {
             {/* Register for event */}
             <div className="bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] rounded-2xl px-5 py-5">
               <div className="flex items-center gap-2 mb-4">
-                <div className="w-7 h-7 rounded-lg bg-emerald-100 flex items-center justify-center">
-                  <Plus className="h-3.5 w-3.5 text-emerald-600" />
+                <div className="w-7 h-7 rounded-lg bg-[#d9efe9] flex items-center justify-center">
+                  <Plus className="h-3.5 w-3.5 text-[#0f6b63]" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">Register for event</p>
-                  <p className="text-xs text-slate-500">Create a solo team for this user in an open event</p>
+                  <p className="text-sm font-semibold text-[#1c1812]">Register for event</p>
+                  <p className="text-xs text-[#1c1812]/65">Create a solo team for this user in an open event</p>
                 </div>
               </div>
               <div className="space-y-3">
@@ -497,12 +480,12 @@ export default function DevUserDetailPage() {
                   ))}
                 </select>
                 {allEvents.length === 0 && (
-                  <p className="text-xs text-slate-500">No events with open registration.</p>
+                  <p className="text-xs text-[#1c1812]/65">No events with open registration.</p>
                 )}
                 <button
                   onClick={handleRegister}
                   disabled={!registerEventId || registering}
-                  className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 disabled:opacity-40 transition-colors"
+                  className="px-4 py-2 rounded-xl border-2 border-[#1c1812] shadow-[0_2px_0_#1c1812] bg-[#0f6b63] text-white text-sm font-bold hover:bg-[#0b4f49] disabled:opacity-40 transition-colors"
                 >
                   {registering ? "Registering…" : "Register"}
                 </button>
@@ -516,12 +499,12 @@ export default function DevUserDetailPage() {
                   <Send className="h-3.5 w-3.5 text-[#0f6b63]" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">Send team invite</p>
-                  <p className="text-xs text-slate-500">Invite another user to one of this user&apos;s teams</p>
+                  <p className="text-sm font-semibold text-[#1c1812]">Send team invite</p>
+                  <p className="text-xs text-[#1c1812]/65">Invite another user to one of this user&apos;s teams</p>
                 </div>
               </div>
               {teams.length === 0 ? (
-                <p className="text-xs text-slate-500">User must be in a team first.</p>
+                <p className="text-xs text-[#1c1812]/65">User must be in a team first.</p>
               ) : (
                 <div className="space-y-3">
                   <select value={inviteTeamId} onChange={(e) => setInviteTeamId(e.target.value)} className={selectCls}>
@@ -540,12 +523,12 @@ export default function DevUserDetailPage() {
                   <button
                     onClick={handleSendInvite}
                     disabled={!inviteTeamId || !inviteeEmail.trim() || inviting}
-                    className="px-4 py-2 rounded-xl bg-[#0f6b63] text-white text-sm font-medium hover:bg-[#0b4f49] disabled:opacity-40 transition-colors"
+                    className="px-4 py-2 rounded-xl border-2 border-[#1c1812] shadow-[0_2px_0_#1c1812] bg-[#0f6b63] text-white text-sm font-bold hover:bg-[#0b4f49] disabled:opacity-40 transition-colors"
                   >
                     {inviting ? "Sending…" : "Send invite"}
                   </button>
                   {teams.filter((t) => t.leader === user.email).length === 0 && (
-                    <p className="text-xs text-amber-600">User is not a leader in any team.</p>
+                    <p className="text-xs text-[#8a5a00]">User is not a leader in any team.</p>
                   )}
                 </div>
               )}
@@ -562,8 +545,8 @@ export default function DevUserDetailPage() {
                 <Shield className="h-3.5 w-3.5 text-[#0f6b63]" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-slate-900">Change role</p>
-                <p className="text-xs text-slate-500">Current: <span className="font-medium text-slate-700">{user.role.replace(/_/g, " ")}</span></p>
+                <p className="text-sm font-semibold text-[#1c1812]">Change role</p>
+                <p className="text-xs text-[#1c1812]/65">Current: <span className="font-medium text-[#1c1812]/85">{user.role.replace(/_/g, " ")}</span></p>
               </div>
             </div>
             <div className="space-y-3">
@@ -575,7 +558,7 @@ export default function DevUserDetailPage() {
               <button
                 onClick={handleRoleChange}
                 disabled={savingRole || newRole === user.role}
-                className="px-4 py-2 rounded-xl bg-[#0f6b63] text-white text-sm font-medium hover:bg-[#0b4f49] disabled:opacity-40 transition-colors"
+                className="px-4 py-2 rounded-xl border-2 border-[#1c1812] shadow-[0_2px_0_#1c1812] bg-[#0f6b63] text-white text-sm font-bold hover:bg-[#0b4f49] disabled:opacity-40 transition-colors"
               >
                 {savingRole ? "Saving…" : "Update role"}
               </button>
@@ -585,7 +568,6 @@ export default function DevUserDetailPage() {
 
       </div>
 
-      {toast && <Toast msg={toast.msg} type={toast.type} onDismiss={() => setToast(null)} />}
     </div>
   );
 }

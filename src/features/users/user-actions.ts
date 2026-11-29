@@ -7,6 +7,8 @@ import { AUTH_COOKIE, authCookieOptions, JWT_SECRET } from "@/lib/auth";
 import { createUser, SignupData } from "@/features/users/create-user";
 import { withVerifiedOtp } from "@/features/users/otp.model";
 import { AuditLog } from "@/features/management/auditLog.model";
+import { requireRole, STAFF } from "@/lib/require-role";
+import { literalRegex } from "@/lib/search";
 
 export const userSignup = async (data: SignupData): Promise<IUser> => {
   await connectToDatabase();
@@ -92,7 +94,7 @@ export async function getUser(): Promise<IUser | null> {
     const user = await User.findOne({
       _id: decoded.userId,
       email: decoded.email.toLowerCase(),
-    });
+    }).select("-password"); // this goes to the browser (navbar etc.)
     return JSON.parse(JSON.stringify(user));
   } catch {
     return null;
@@ -100,47 +102,17 @@ export async function getUser(): Promise<IUser | null> {
 }
 
 export async function getUserById(id: string) {
+  await requireRole(...STAFF);
   await connectToDatabase();
   const user = await User.findById(id).select("fullName email role mobileNumber department createdAt").lean();
   return user ? JSON.parse(JSON.stringify(user)) : null;
 }
 
-export async function getUsersByEmails(
-  emails: string[],
-): Promise<(IUser & { createdAt: Date })[]> {
-  await connectToDatabase();
-  const normalizedEmails = emails.map((e) => e.toLowerCase().trim());
-  const users = await User.find({ email: { $in: normalizedEmails } }).lean();
-  return JSON.parse(JSON.stringify(users));
-}
-
-export async function getOutsiderUsers(): Promise<IUser[]> {
-  await connectToDatabase();
-  const users = await User.find({ role: "EXTERNAL_USER" }).lean<IUser[]>();
-  return JSON.parse(JSON.stringify(users));
-}
-
-export async function getUsersByEmailsPaginated(
-  emails: string[],
-  page: number = 1,
-  limit: number = 10,
-) {
-  await connectToDatabase();
-  const normalizedEmails = [...new Set(emails.map((e) => e.toLowerCase().trim()))];
-  const totalUsers = await User.countDocuments({ email: { $in: normalizedEmails } });
-  const skip = (page - 1) * limit;
-  const users = await User.find({ email: { $in: normalizedEmails } })
-    .skip(skip)
-    .limit(limit)
-    .lean();
-  return JSON.parse(
-    JSON.stringify({ users, totalUsers, totalPages: Math.ceil(totalUsers / limit), currentPage: page }),
-  );
-}
-
 export async function searchUsers(query: string) {
+  await requireRole(...STAFF);
   await connectToDatabase();
-  const regex = new RegExp(query, "i");
+  // escaped: the text is matched literally, so a crafted search can't hang the database
+  const regex = literalRegex(query);
   const users = await User.find({
     $or: [
       { fullName: regex },
@@ -151,6 +123,7 @@ export async function searchUsers(query: string) {
       { collegeName: regex },
     ],
   })
+    .select("-password")
     .limit(50)
     .lean();
   return JSON.parse(JSON.stringify(users));
@@ -159,14 +132,10 @@ export async function searchUsers(query: string) {
 export async function updateUserRole(
   targetUserId: string,
   newRole: IUser["role"],
-  performedById: string,
   reason?: string,
 ) {
+  const performer = await requireRole("DEV_ADMIN");
   await connectToDatabase();
-  const performer = await User.findById(performedById);
-  if (!performer || performer.role !== "DEV_ADMIN") {
-    throw new Error("Only DEV_ADMIN can change user roles");
-  }
 
   const target = await User.findByIdAndUpdate(
     targetUserId,
@@ -193,54 +162,12 @@ export async function userLogout() {
   return { success: true };
 }
 
-export async function createManagementAccount(data: {
-  fullName: string;
-  email: string;
-  mobileNumber: string;
-  role: "MANAGEMENT_ADMIN" | "EVENT_MANAGER";
-  department?: string;
-  performedById: string;
-}) {
-  await connectToDatabase();
-  const performer = await User.findById(data.performedById);
-  if (!performer || performer.role !== "DEV_ADMIN") {
-    throw new Error("Only DEV_ADMIN can create management accounts");
-  }
-
-  const normalizedEmail = data.email.toLowerCase().trim();
-  const existing = await User.findOne({ email: normalizedEmail });
-  if (existing) throw new Error("User already exists with this email");
-
-  const tempPassword = Math.random().toString(36).slice(-8);
-  const newUser = new User({
-    fullName: data.fullName,
-    email: normalizedEmail,
-    password: tempPassword,
-    mobileNumber: data.mobileNumber,
-    role: data.role,
-    department: data.department,
-    isAdmin: true,
-    isOutsider: false,
-  });
-
-  await newUser.save();
-
-  await new AuditLog({
-    action: "MANAGEMENT_ACCOUNT_CREATED",
-    targetId: newUser._id,
-    targetType: "User",
-    performedBy: performer._id,
-    metadata: { role: data.role, email: normalizedEmail, tempPassword },
-  }).save();
-
-  return JSON.parse(JSON.stringify({ user: newUser, tempPassword }));
-}
-
 export async function getAllUsersPaginated(
   page: number = 1,
   limit: number = 25,
-  filters: { branch?: unknown; department?: string; semester?: string } = {},
+  filters: { branch?: unknown; department?: string; semester?: string; role?: string } = {},
 ) {
+  await requireRole(...STAFF);
   await connectToDatabase();
   const skip = (page - 1) * limit;
 
@@ -248,6 +175,8 @@ export async function getAllUsersPaginated(
   if (filters.branch) filter.branch = filters.branch;
   if (filters.department) filter.department = filters.department;
   if (filters.semester) filter.semester = filters.semester;
+  const ROLES = ["DEV_ADMIN", "MANAGEMENT_ADMIN", "EVENT_MANAGER", "INTERNAL_USER", "EXTERNAL_USER"];
+  if (filters.role && ROLES.includes(filters.role)) filter.role = filters.role;
 
   const total = await User.countDocuments(filter);
   const users = await User.find(filter)

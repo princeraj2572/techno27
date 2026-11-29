@@ -4,6 +4,7 @@ import { jwtVerify } from "jose";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Accommodation } from "@/features/accommodation/accommodation.model";
 import * as XLSX from "xlsx";
+import { literalRegex } from "@/lib/search";
 
 function getSecret() {
   const s = process.env.JWT_SECRET;
@@ -52,7 +53,7 @@ export async function GET(req: NextRequest) {
   let rows = JSON.parse(JSON.stringify(items)) as AccomItem[];
 
   if (q) {
-    const rx = new RegExp(q, "i");
+    const rx = literalRegex(q);
     rows = rows.filter((i) =>
       rx.test(i.userId?.fullName ?? "") ||
       rx.test(i.userId?.email    ?? "") ||

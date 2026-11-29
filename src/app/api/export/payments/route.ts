@@ -5,6 +5,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { User } from "@/features/users/user.model";
 import { Transaction } from "@/features/payments/transaction.model";
 import * as XLSX from "xlsx";
+import { literalRegex } from "@/lib/search";
 
 function getSecret() {
   const s = process.env.JWT_SECRET;
@@ -38,7 +39,7 @@ export async function GET(req: NextRequest) {
 
   const userFilter: Record<string, unknown> = { role: "EXTERNAL_USER" };
   if (q) {
-    const r = new RegExp(q, "i");
+    const r = literalRegex(q);
     userFilter.$or = [{ fullName: r }, { email: r }];
   }
 

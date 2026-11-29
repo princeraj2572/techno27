@@ -3,18 +3,18 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CARD_UI, INSET } from "@/components/indie/gold-poster";
 import { replyHelpQueryAction, type HelpQueryRow } from "@/features/helpdesk/help-actions";
+import { notify } from "@/lib/notify";
 
 const when = (d: string) => new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 function Row({ q }: { q: HelpQueryRow }) {
   const router = useRouter();
   const [reply, setReply] = useState("");
-  const [err, setErr] = useState("");
   const [pending, start] = useTransition();
   const send = () => start(async () => {
-    setErr("");
     const res = await replyHelpQueryAction(q._id, reply);
-    if (!res.ok) return setErr(res.error ?? "Could not send.");
+    if (!res.ok) return void notify.error("Couldn't send the reply", res.error ?? "Try again.");
+    notify.success("Reply sent", `${q.userName} will see it, and the question is marked answered.`);
     router.refresh();
   });
   return (
@@ -35,7 +35,6 @@ function Row({ q }: { q: HelpQueryRow }) {
       ) : (
         <div className="mt-3 space-y-2">
           <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={3} maxLength={2000} placeholder="Write a reply…" className="w-full rounded-xl border-2 border-[#1c1812] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-4 focus:ring-[#f5c928]" />
-          {err && <p className="text-sm font-semibold text-[#6b0010]">{err}</p>}
           <button onClick={send} disabled={pending || reply.trim().length < 2} className="rounded-full border-[3px] border-[#1c1812] bg-[#0f6b63] px-5 py-1.5 text-sm font-extrabold uppercase text-white shadow-[0_3px_0_#1c1812] disabled:opacity-50">
             {pending ? "Sending…" : "Reply & mark answered"}
           </button>
@@ -46,6 +45,6 @@ function Row({ q }: { q: HelpQueryRow }) {
 }
 
 export default function HelpInbox({ rows }: { rows: HelpQueryRow[] }) {
-  if (!rows.length) return <p className="rounded-2xl border-[3px] border-dashed border-[#1c1812]/30 bg-white/60 py-12 text-center text-black/60">Nothing here. 🎉</p>;
+  if (!rows.length) return <p className="rounded-2xl border-[3px] border-dashed border-[#1c1812]/40 bg-[#f6efdf] py-12 text-center text-sm text-[#1c1812]/70">No questions here.</p>;
   return <div className="space-y-4">{rows.map((q) => <Row key={q._id} q={q} />)}</div>;
 }

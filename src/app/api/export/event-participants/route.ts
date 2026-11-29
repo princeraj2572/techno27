@@ -5,6 +5,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { User } from "@/features/users/user.model";
 import { Team } from "@/features/teams/team.model";
 import * as XLSX from "xlsx";
+import { literalRegex } from "@/lib/search";
 
 function getSecret() {
   const s = process.env.JWT_SECRET;
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
   const teamFilter: Record<string, unknown> = {};
   if (event) teamFilter.event = event;
   if (q) {
-    teamFilter.$or = [{ leader: new RegExp(q, "i") }];
+    teamFilter.$or = [{ leader: literalRegex(q) }, { members: literalRegex(q) }];
   }
 
   const teams = await Team.find(teamFilter)
