@@ -12,6 +12,8 @@ import { MAX_EXTERNAL_EVENTS } from "@/features/events/data/seed-events";
 import { getUser } from "@/features/users/user-actions";
 import { requireRole, requireSelfOrStaff, STAFF } from "@/lib/require-role";
 import { CheckIn } from "@/features/checkin/checkIn.model";
+import { duesFor, syncClearance } from "@/features/payments/dues";
+import { sendNoticeEmail } from "@/lib/mailer";
 
 export async function getAllEventsAction() {
   await connectToDatabase();
@@ -179,6 +181,7 @@ export async function submitEventsAction(data: { eventIds: string[] }) {
   existingUser.teams.push(...newTeams.map((t) => t._id));
 
   await existingUser.save();
+  await syncClearance([existingUser.email]); // registering adds to what they owe
   return { success: true };
 }
 
@@ -276,7 +279,7 @@ export async function setFestStatusAction(mainEvent: string, status: IEvent["sta
 export async function getMyRegistrationsAction() {
   noStore();
   const me = await getUser();
-  if (!me) return { role: "", maxFestEvents: null as number | null, registrations: [] as { eventId: string; teamId: string; isLeader: boolean; members: number }[] };
+  if (!me) return { role: "", maxFestEvents: null as number | null, paid: 0, owed: 0, registrations: [] as { eventId: string; teamId: string; isLeader: boolean; members: number }[] };
   await connectToDatabase();
   const teams = await Team.find({ $or: [{ leader: me.email }, { members: me.email }] })
     .select("event leader members")
@@ -284,6 +287,8 @@ export async function getMyRegistrationsAction() {
   return {
     role: me.role,
     maxFestEvents: me.role === "EXTERNAL_USER" ? MAX_EXTERNAL_EVENTS : null,
+    // external participants: confirmed payments and what they owe, for the warning before leaving an event
+    ...(me.role === "EXTERNAL_USER" ? await duesFor(me.email).then((d) => ({ paid: d.acknowledged, owed: d.payable })) : { paid: 0, owed: 0 }),
     registrations: teams.map((t) => ({ eventId: String(t.event), teamId: String(t._id), isLeader: t.leader === me.email, members: t.members.length })),
   };
 }
@@ -304,13 +309,27 @@ export async function unregisterFromEventAction(eventId: string) {
   if (!team) return { ok: false, error: "You are not registered for this event." };
   if (await CheckIn.exists({ eventId, userId: me._id })) return { ok: false, error: "You are already checked in for this event." };
 
-  if (team.leader === me.email) {
-    await User.updateMany({ email: { $in: team.members } }, { $pull: { teams: team._id } });
+  const others = team.members.filter((m: string) => m !== me.email);
+  let newLeader: string | undefined;
+  if (team.leader === me.email && others.length === 0) {
+    // alone in the team: the team goes
+    await User.updateOne({ email: me.email }, { $pull: { teams: team._id } });
     await Invitation.deleteMany({ teamId: team._id });
     await Team.deleteOne({ _id: team._id });
   } else {
-    await Team.updateOne({ _id: team._id }, { $pull: { members: me.email } });
+    // a leader with teammates hands the lead to the next member, so the team keeps its registration
+    if (team.leader === me.email) newLeader = others[0];
+    await Team.updateOne({ _id: team._id }, { $pull: { members: me.email }, ...(newLeader ? { $set: { leader: newLeader } } : {}) });
     await User.updateOne({ email: me.email }, { $pull: { teams: team._id } });
+    if (newLeader) {
+      await sendNoticeEmail(newLeader, {
+        subject: "You now lead your team",
+        heading: `You now lead your ${event.name} team`,
+        lines: [`${me.fullName} left the team for ${event.name}, so you are now its leader.`, "You can invite teammates and manage the team from My teams."],
+        button: { label: "Open My teams", path: "/team-details" },
+      });
+    }
   }
-  return { ok: true };
+  const d = (await syncClearance([me.email])).get(me.email); // leaving lowers what they owe
+  return { ok: true, newLeader, overpaid: d?.overpaid ?? 0 };
 }

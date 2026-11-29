@@ -6,6 +6,7 @@ import { User } from "@/features/users/user.model";
 import { Transaction } from "@/features/payments/transaction.model";
 import * as XLSX from "xlsx";
 import { literalRegex } from "@/lib/search";
+import { loadDues } from "@/features/payments/dues";
 
 function getSecret() {
   const s = process.env.JWT_SECRET;
@@ -48,18 +49,15 @@ export async function GET(req: NextRequest) {
     .lean();
 
   const emails = externalUsers.map((u: { email: string }) => u.email);
-  const allTx  = await Transaction.find({ userEmail: { $in: emails } }).lean();
-
-  const txByEmail = new Map<string, typeof allTx>();
-  for (const tx of allTx as { userEmail: string }[]) {
-    if (!txByEmail.has(tx.userEmail)) txByEmail.set(tx.userEmail, []);
-    txByEmail.get(tx.userEmail)!.push(tx as never);
-  }
+  // what each person owes comes from the same rule as their payment page (every event they're in)
+  const [dues, allTx] = await Promise.all([loadDues(emails), Transaction.find({ userEmail: { $in: emails } }).select("userEmail").lean()]);
+  const txCount = new Map<string, number>();
+  for (const tx of allTx as { userEmail: string }[]) txCount.set(tx.userEmail, (txCount.get(tx.userEmail) ?? 0) + 1);
 
   type Row = {
     "Full Name": string; "Email": string; "Participant ID": string;
     "Mobile": string; "College": string; "City": string; "State": string;
-    "Total Payable (₹)": number; "Amount Acknowledged (₹)": number;
+    "Events": string; "Total Payable (₹)": number; "Amount Confirmed (₹)": number; "Still Due (₹)": number;
     "Transactions": number; "Clearance Status": string;
   };
 
@@ -67,20 +65,21 @@ export async function GET(req: NextRequest) {
     email: string; fullName: string; participantId?: string;
     mobileNumber?: string; collegeName?: string; city?: string; state?: string;
   }) => {
-    const txs = (txByEmail.get(u.email) ?? []) as { currentPayAmount?: number; amountAtAdmin?: number; clearanceApproval?: boolean }[];
-    const cleared = txs.some((t) => t.clearanceApproval);
+    const d = dues.get(u.email)!;
     return {
-      "Full Name":                u.fullName,
-      "Email":                    u.email,
-      "Participant ID":           u.participantId ?? "—",
-      "Mobile":                   u.mobileNumber  ?? "—",
-      "College":                  u.collegeName   ?? "—",
-      "City":                     u.city          ?? "—",
-      "State":                    u.state         ?? "—",
-      "Total Payable (₹)":       txs.reduce((s, t) => s + (t.currentPayAmount ?? 0), 0),
-      "Amount Acknowledged (₹)": txs.reduce((s, t) => s + (t.amountAtAdmin   ?? 0), 0),
-      "Transactions":             txs.length,
-      "Clearance Status":         cleared ? "Cleared" : "Pending",
+      "Full Name":            u.fullName,
+      "Email":                u.email,
+      "Participant ID":       u.participantId ?? "—",
+      "Mobile":               u.mobileNumber  ?? "—",
+      "College":              u.collegeName   ?? "—",
+      "City":                 u.city          ?? "—",
+      "State":                u.state         ?? "—",
+      "Events":               d.eventRows.map((r) => r.name).join(", ") || "—",
+      "Total Payable (₹)":    d.payable,
+      "Amount Confirmed (₹)": d.acknowledged,
+      "Still Due (₹)":        d.remaining,
+      "Transactions":         txCount.get(u.email) ?? 0,
+      "Clearance Status":     d.payable === 0 ? "No events" : d.cleared ? "Cleared" : "Pending",
     };
   });
 

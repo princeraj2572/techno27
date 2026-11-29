@@ -5,6 +5,7 @@ import { IUser, User } from "@/features/users/user.model";
 import { ITeam, Team } from "@/features/teams/team.model";
 import { getUser } from "@/features/users/user-actions";
 import { requireRole, STAFF } from "@/lib/require-role";
+import { stayDatesProblem } from "@/features/accommodation/stay-window";
 
 interface AccommodationDetails {
   arrivalTime: Date;
@@ -29,6 +30,10 @@ export async function setAccommodationDetailsAction(
   await connectToDatabase();
   const user = await getUser();
   if (!user) throw new Error("User not found");
+  // stays are arranged for participants coming from other colleges, within the fest dates
+  if (user.role !== "EXTERNAL_USER") throw new Error("Accommodation is only for participants from other colleges.");
+  const problem = stayDatesProblem(new Date(details.arrivalTime), new Date(details.departureTime));
+  if (problem) throw new Error(problem);
 
   let accommodation = await Accommodation.findOne({ userId: user._id });
   if (accommodation) {

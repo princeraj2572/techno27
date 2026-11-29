@@ -8,6 +8,8 @@ import { getUser } from "@/features/users/user-actions";
 import { getParticipatingEventsCountAction } from "@/features/events/event-actions";
 import { MAX_EXTERNAL_EVENTS } from "@/features/events/data/seed-events";
 import { Event } from "@/features/events/event.model";
+import { syncClearance } from "@/features/payments/dues";
+import { sendNoticeEmail } from "@/lib/mailer";
 
 /** Joining a team registers you for its event, so it follows the event's registration status. */
 async function assertRegistrationOpen(eventId: unknown) {
@@ -34,16 +36,38 @@ export async function sendTeamInviteAction({
   if (team.members.length >= team.size) throw new Error("Team is already full");
   await assertRegistrationOpen(team.event);
 
+  // check the person before inviting, so an invite can always be accepted
+  const email = String(inviteeEmail ?? "").trim().toLowerCase();
+  if (!email) throw new Error("Enter your teammate's email.");
+  if (email === user.email.toLowerCase()) throw new Error("You're already in this team.");
+  const invitee = await User.findOne({ email }).select("fullName email").lean<{ fullName: string; email: string }>();
+  if (!invitee) throw new Error(`No account uses ${email}. Ask them to sign up first, then invite them.`);
+  if (team.members.includes(email)) throw new Error(`${invitee.fullName} is already in this team.`);
+  if (await Team.exists({ event: team.event, $or: [{ leader: email }, { members: email }] })) {
+    throw new Error(`${invitee.fullName} is already registered for this event in another team.`);
+  }
+  if (await Invitation.exists({ teamId: team._id, inviteeEmail: email, status: "PENDING" })) {
+    throw new Error(`You've already invited ${invitee.fullName}. They need to accept it from their dashboard.`);
+  }
+
   const newInvite = new Invitation({
     teamId: team._id,
     inviterEmail: user.email,
-    inviteeEmail,
+    inviteeEmail: email,
     status: "PENDING",
   });
   const savedInvite = await newInvite.save();
 
   team.invites.push(savedInvite._id);
   await team.save();
+
+  const event = await Event.findById(team.event).select("name").lean<{ name: string }>();
+  await sendNoticeEmail(email, {
+    subject: "You're invited to a team",
+    heading: `${user.fullName} invited you to their ${event?.name ?? "event"} team`,
+    lines: [`Accept the invite from your dashboard to join the team for ${event?.name ?? "this event"}.`, "Invites can only be accepted while registration for the event is open."],
+    button: { label: "See your invites", path: "/dashboard" },
+  });
 
   return JSON.parse(JSON.stringify({ success: true, invite: savedInvite }));
 }
@@ -79,7 +103,7 @@ export async function acceptInviteAction(inviteId: string) {
   const invite = await Invitation.findById(inviteId);
   if (!invite) throw new Error(`Invite with ID ${inviteId} not found`);
 
-  if (invite.inviteeEmail !== user.email) {
+  if (invite.inviteeEmail.toLowerCase() !== user.email.toLowerCase()) {
     throw new Error("You are not the recipient of this invite");
   }
 
@@ -131,6 +155,7 @@ export async function acceptInviteAction(inviteId: string) {
 
   invite.status = "ACCEPTED";
   await invite.save();
+  await syncClearance([invite.inviteeEmail]); // joining adds to what they owe
 
   return { success: true };
 }
@@ -144,7 +169,7 @@ export async function rejectInviteAction(inviteId: string) {
   const invite = await Invitation.findById(inviteId);
   if (!invite) throw new Error(`Invite with ID ${inviteId} not found`);
 
-  if (invite.inviteeEmail !== user.email) {
+  if (invite.inviteeEmail.toLowerCase() !== user.email.toLowerCase()) {
     throw new Error("You are not the recipient of this invite");
   }
 

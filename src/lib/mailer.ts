@@ -78,3 +78,34 @@ export async function sendResetPasswordEmail(recipientEmail: string, otp: string
 
   await transporter.sendMail(mailOptions);
 }
+
+const SITE_URL = process.env.SITE_URL || "https://technoaimbiation.opju.ac.in";
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/**
+ * A short notice to a participant (invites, payment confirmations). Text is escaped, so names and event names
+ * can't inject HTML. Never throws: a failed email must not undo the action that triggered it.
+ */
+export async function sendNoticeEmail(to: string, n: { subject: string; heading: string; lines: string[]; button?: { label: string; path: string } }): Promise<void> {
+  try {
+    await transporter.sendMail({
+      from: process.env.SMTP_USER,
+      to,
+      subject: `${n.subject} — Techno-aiMBiAtion 2027`,
+      html: `<!DOCTYPE html><html><head><meta charset="UTF-8"></head>
+<body style="margin:0;background:#f6efdf;font-family:Arial,sans-serif;color:#1c1812;line-height:1.6">
+  <div style="max-width:560px;margin:0 auto;padding:24px">
+    <div style="background:#fff;border:3px solid #1c1812;border-radius:16px;padding:24px">
+      <p style="margin:0 0 4px;font-size:12px;letter-spacing:2px;color:#0f6b63;font-weight:bold">TECHNO-AIMBIATION 2027</p>
+      <h1 style="margin:0 0 16px;font-size:22px">${esc(n.heading)}</h1>
+      ${n.lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join("")}
+      ${n.button ? `<p style="margin:20px 0 0"><a href="${SITE_URL}${n.button.path}" style="display:inline-block;background:#0f6b63;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border:2px solid #1c1812;border-radius:12px">${esc(n.button.label)}</a></p>` : ""}
+    </div>
+    <p style="font-size:12px;color:#1c1812a6;text-align:center;margin-top:16px">You get this because you have an account on the Techno-aiMBiAtion 2027 website.</p>
+  </div>
+</body></html>`,
+    });
+  } catch (e) {
+    console.error("notice email failed", to, n.subject, e instanceof Error ? e.message : e);
+  }
+}

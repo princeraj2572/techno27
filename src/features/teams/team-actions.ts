@@ -7,6 +7,7 @@ import { Event, IEvent } from "@/features/events/event.model";
 import { User } from "@/features/users/user.model";
 import { IInvitation, Invitation } from "@/features/teams/invitation.model";
 import { getUser } from "@/features/users/user-actions";
+import { syncClearance } from "@/features/payments/dues";
 
 export async function getCurrentUserEmailAction(): Promise<string> {
   await connectToDatabase();
@@ -93,6 +94,7 @@ export async function removeTeamMemberAction(teamId: string, memberEmail: string
 
   await User.updateOne({ email: memberEmail }, { $pull: { teams: team._id } });
 
+  await syncClearance([memberEmail]); // what they owe changed
   return { success: true };
 }
 
@@ -112,6 +114,7 @@ export async function leaveTeamAction(teamId: string) {
 
   await User.updateOne({ email: user.email }, { $pull: { teams: team._id } });
 
+  await syncClearance([user.email]);
   return { success: true };
 }
 
@@ -132,5 +135,6 @@ export async function deleteTeamAction(teamId: string) {
   await Invitation.deleteMany({ teamId });
   await Team.findByIdAndDelete(teamId);
 
+  await syncClearance(team.members);
   return JSON.parse(JSON.stringify({ success: true, deletedTeamId: teamId }));
 }

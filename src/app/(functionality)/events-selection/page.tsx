@@ -30,6 +30,7 @@ export default function EventsSelectionPage() {
   const [regs, setRegs] = useState<Reg[]>([]);
   const [role, setRole] = useState("");
   const [max, setMax] = useState<number | null>(null);
+  const [paid, setPaid] = useState(0); // external participants: confirmed payments, for the warning before leaving
   const [cart, setCart] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false); // don't overwrite the saved cart before it is read
   const [loading, setLoading] = useState(true);
@@ -39,7 +40,7 @@ export default function EventsSelectionPage() {
 
   const load = useCallback(async () => {
     const [all, mine] = await Promise.all([getAllEventsAction(), getMyRegistrationsAction()]);
-    setEvents(all); setRegs(mine.registrations); setRole(mine.role); setMax(mine.maxFestEvents);
+    setEvents(all); setRegs(mine.registrations); setRole(mine.role); setMax(mine.maxFestEvents); setPaid(mine.paid ?? 0);
     return { all: all as Ev[], mine };
   }, []);
 
@@ -76,10 +77,10 @@ export default function EventsSelectionPage() {
   const atCap = max !== null && usedFests.size >= max;
   const canAdd = (id: string) => !atCap || usedFests.has(festOf(id));
 
-  // Fee estimate (externals; leaders pay): solo vs team events after registering the cart.
+  // Fee estimate for external participants: every event they're in (leading or not) plus the cart.
   const fee = useMemo(() => {
     if (role !== "EXTERNAL_USER") return null;
-    const paying = [...regs.filter((r) => r.isLeader).map((r) => r.eventId), ...cart];
+    const paying = [...regs.map((r) => r.eventId), ...cart];
     const solo = paying.filter((id) => (byId.get(id)?.teamSize ?? 1) <= 1).length;
     return calculatePayAmount(solo, paying.length - solo);
   }, [role, regs, cart, byId]);
@@ -107,7 +108,15 @@ export default function EventsSelectionPage() {
     setBusy(true); setMsg(null);
     const res = await unregisterFromEventAction(id).catch(() => ({ ok: false, error: "Something went wrong." }));
     setConfirming(null);
-    if (res.ok) { await load(); setMsg({ ok: true, text: `Unregistered from ${byId.get(id)?.name ?? "the event"}.` }); }
+    if (res.ok) {
+      await load();
+      const out = res as { newLeader?: string; overpaid?: number };
+      setMsg({ ok: true, text: [
+        `Unregistered from ${byId.get(id)?.name ?? "the event"}.`,
+        out.newLeader ? `${out.newLeader} now leads the team.` : "",
+        out.overpaid ? `You've now paid ₹${out.overpaid} more than you owe. Ask the help desk about a refund.` : "",
+      ].filter(Boolean).join(" ") });
+    }
     else setMsg({ ok: false, text: res.error ?? "Couldn't unregister." });
     setBusy(false);
   };
@@ -250,8 +259,13 @@ export default function EventsSelectionPage() {
                             <div className={`${INSET} mt-3 flex flex-wrap items-center gap-3 px-4 py-3`}>
                               <p className="flex-1 text-sm text-[#1c1812]">
                                 {reg.isLeader && reg.members > 1
-                                  ? `You lead this team: unregistering removes the whole team (${reg.members} members).`
-                                  : reg.isLeader ? "Unregister from this event?" : "You'll leave this team."}
+                                  ? `You lead this team. If you leave, the next member becomes leader and the team stays registered.`
+                                  : reg.isLeader ? "Unregister from this event? Your team will be removed." : "You'll leave this team."}
+                                {role === "EXTERNAL_USER" && paid > 0 && (
+                                  <span className="mt-1 block font-semibold text-[#a1001a]">
+                                    You&apos;ve paid ₹{paid}. Leaving doesn&apos;t refund it automatically: if you end up paying more than you owe, ask the help desk.
+                                  </span>
+                                )}
                               </p>
                               <button onClick={() => unregister(e._id)} disabled={busy} className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1c1812] bg-[#c8421f] px-4 py-1.5 text-sm font-extrabold uppercase text-white active:scale-95 disabled:opacity-50">
                                 <Trash2 className="h-4 w-4" /> {busy ? "Working…" : "Yes, unregister"}

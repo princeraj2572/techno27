@@ -14,15 +14,17 @@ import { SOLO_FEE_1, TEAM_FEE } from "@/features/payments/payment-constants";
 /** An external participant may join at most this many different fest events (sub-events of one fest event count once). */
 export const MAX_EXTERNAL_EVENTS = 7;
 
-type Competition = { name: string; teamSize: number };
+// `slug` pins an existing database id when a competition is renamed (ids are made from the name), so its
+// registrations stay attached; leave it out for new competitions.
+type Competition = { name: string; teamSize: number; slug?: string };
 // Fest events whose listed `subEvents` are separate competitions. Everything else registers as one event
 // (their `subEvents` are rounds or problem statements, not separate entries).
 const COMPETITIONS: Record<string, Competition[]> = {
   techlab: [
     { name: "Working Models", teamSize: 4 },
     { name: "Non-Working Models", teamSize: 4 },
-    { name: "Poster Presentation", teamSize: 4 },
-    { name: "App & Web Development", teamSize: 4 },
+    { name: "Poster Presentations", teamSize: 4, slug: "techlab-poster-presentation" },
+    { name: "App and Web Development", teamSize: 4, slug: "techlab-app-and-web-development" },
   ],
   robovation: [
     { name: "Robo Soccer", teamSize: 4 },
@@ -54,7 +56,7 @@ const COMPETITIONS: Record<string, Competition[]> = {
     { name: "Solo Dance", teamSize: 1 },
     { name: "Group Dance", teamSize: 10 },
     { name: "Solo Singing", teamSize: 1 },
-    { name: "Duet / Group Singing & Instrumental", teamSize: 6 },
+    { name: "Duet / Group Singing & Instrumental Music", teamSize: 6, slug: "antaragni-duet-group-singing-and-instrumental" },
     { name: "Rap / Beat-boxing", teamSize: 1 },
     { name: "Mime / Silent Act", teamSize: 8 },
     { name: "Short Film / Video Performance", teamSize: 5 },
@@ -100,7 +102,7 @@ export const seedEvents = ALL_EVENTS.flatMap((e) => {
   }
   return comps.map((c) => ({
     ...base,
-    slug: `${e.slug}-${slugify(c.name)}`,
+    slug: c.slug ?? `${e.slug}-${slugify(c.name)}`,
     name: `${e.name}: ${c.name}`,
     description: `Part of ${e.name}. ${e.tagline} ${e.about}`,
     teamSize: c.teamSize,

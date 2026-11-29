@@ -13,11 +13,15 @@ const invitationSchema = new Schema<IInvitation>(
     inviterEmail: {
       type: String,
       required: true,
+      lowercase: true, // emails compare as typed by users; store one form
+      trim: true,
       match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
     },
     inviteeEmail: {
       type: String,
       required: true,
+      lowercase: true, // emails compare as typed by users; store one form
+      trim: true,
       match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
     },
     status: {

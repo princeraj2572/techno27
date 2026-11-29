@@ -1,13 +1,12 @@
 "use server";
 import { connectToDatabase } from "@/lib/mongodb";
-import { Event, IEvent } from "@/features/events/event.model";
-import { Team, ITeam } from "@/features/teams/team.model";
 import { Transaction, ITransaction } from "@/features/payments/transaction.model";
 import { User, IUser } from "@/features/users/user.model";
-import { SOLO_FEE_1, TEAM_FEE, calculatePayAmount } from "@/features/payments/payment-constants";
 import { AuditLog } from "@/features/management/auditLog.model";
 import { requireRole, requireSelfOrStaff, STAFF } from "@/lib/require-role";
 import { literalRegex } from "@/lib/search";
+import { duesFor, loadDues, syncClearance } from "@/features/payments/dues";
+import { sendNoticeEmail } from "@/lib/mailer";
 
 // ─── Submit a transaction ID (external user) ──────────────────────────────
 export async function addTransactionIdAction(
@@ -50,12 +49,9 @@ export async function recordPaymentAction(
     clearanceApproval: false,
   });
 
-  const summary = await getPaymentSummaryForUser(userEmail);
-  let cleared = false;
-  if (summary.acknowledgedAmount >= summary.payableAmount && summary.payableAmount > 0) {
-    await Transaction.updateMany({ userEmail }, { clearanceApproval: true });
-    cleared = true;
-  }
+  const d = (await syncClearance([userEmail])).get(userEmail);
+  const cleared = d?.cleared ?? false;
+  if (d) await emailPaymentConfirmed(userEmail, amountReceived, d);
 
   await new AuditLog({ action: "PAYMENT_RECORDED", targetType: "Transaction", performedBy: performer._id, metadata: { transactionId, userEmail, amount: amountReceived, cleared } }).save();
   return { success: true, cleared };
@@ -78,60 +74,42 @@ export interface IPaymentSummary {
   acknowledgedAmount: number;
   payClearance: boolean;
   remaining: number;
+  overpaid: number; // paid more than they now owe (e.g. left an event after paying)
 }
 
+/** What one participant owes and has paid. External participants pay for every event they're in (led or not). */
 export async function getPaymentSummaryForUser(
   email: string,
 ): Promise<IPaymentSummary> {
   await requireSelfOrStaff(email);
   await connectToDatabase();
-
-  // Teams the user leads
-  const teams = await Team.find({ leader: email }).lean<ITeam[]>();
-
-  const eventRows: IEventFeeRow[] = [];
-  let individualCount = 0;
-  let teamCount = 0;
-
-  for (const team of teams) {
-    const event = await Event.findById(team.event).select("name teamSize").lean<IEvent>();
-    if (!event) continue;
-    const isIndividual = (event.teamSize ?? 1) === 1;
-    if (isIndividual) individualCount++;
-    else teamCount++;
-    eventRows.push({
-      eventId: String(event._id),
-      name: event.name as string,
-      isIndividual,
-      fee: isIndividual ? SOLO_FEE_1 : TEAM_FEE,
-    });
-  }
-
-  const payableAmount = calculatePayAmount(individualCount, teamCount);
-
-  const transactions = await Transaction.find({ userEmail: email })
-    .sort({ createdAt: -1 })
-    .lean<ITransaction[]>();
-
-  const serialized = JSON.parse(JSON.stringify(transactions)) as (ITransaction & { createdAt: Date })[];
-
-  const acknowledgedAmount = serialized.reduce(
-    (acc, t) => acc + (t.acknowledgementByAdmin ? t.amountAtAdmin : 0),
-    0,
-  );
-  const payClearance = acknowledgedAmount >= payableAmount && payableAmount > 0;
-  const remaining    = Math.max(payableAmount - acknowledgedAmount, 0);
-
+  const [d, transactions] = await Promise.all([
+    duesFor(email),
+    Transaction.find({ userEmail: email }).sort({ createdAt: -1 }).lean<ITransaction[]>(),
+  ]);
   return {
-    payableAmount,
-    individualCount,
-    teamCount,
-    eventRows,
-    transactions: serialized,
-    acknowledgedAmount,
-    payClearance,
-    remaining,
+    payableAmount: d.payable,
+    individualCount: d.individualCount,
+    teamCount: d.teamCount,
+    eventRows: d.eventRows,
+    transactions: JSON.parse(JSON.stringify(transactions)),
+    acknowledgedAmount: d.acknowledged,
+    payClearance: d.cleared,
+    remaining: d.remaining,
+    overpaid: d.overpaid,
   };
+}
+
+/** Email the participant that a payment was confirmed, with what's left (if anything). */
+async function emailPaymentConfirmed(email: string, amount: number, d: { remaining: number; cleared: boolean }) {
+  await sendNoticeEmail(email, {
+    subject: d.cleared ? "Payment complete" : "Payment received",
+    heading: d.cleared ? "You're fully paid" : `We received ₹${amount}`,
+    lines: d.cleared
+      ? [`We confirmed your payment of ₹${amount}. Your registration fee is fully paid.`]
+      : [`We confirmed your payment of ₹${amount}.`, `₹${d.remaining} is still due for the events you've registered for.`],
+    button: { label: "See your payment", path: "/dashboard/payment" },
+  });
 }
 
 // ─── Acknowledge a transaction (DEV_ADMIN only) ───────────────────────────
@@ -149,19 +127,9 @@ export async function acknowledgeTransactionAction(
   tx.acknowledgementByAdmin = true;
   await tx.save();
 
-  // Check if user's total acknowledged amount now covers payable
-  const summary = await getPaymentSummaryForUser(tx.userEmail);
-  const newAcknowledged = summary.acknowledgedAmount;
-
-  let cleared = false;
-  if (newAcknowledged >= summary.payableAmount && summary.payableAmount > 0) {
-    // Mark all transactions for this user as cleared
-    await Transaction.updateMany(
-      { userEmail: tx.userEmail },
-      { clearanceApproval: true },
-    );
-    cleared = true;
-  }
+  const d = (await syncClearance([tx.userEmail])).get(tx.userEmail);
+  const cleared = d?.cleared ?? false;
+  if (d) await emailPaymentConfirmed(tx.userEmail, amountReceived, d);
 
   await new AuditLog({ action: "PAYMENT_CONFIRMED", targetId: tx._id, targetType: "Transaction", performedBy: performer._id, metadata: { transactionId, userEmail: tx.userEmail, amount: amountReceived, cleared } }).save();
   return { success: true, cleared };
@@ -219,64 +187,37 @@ export async function getPaymentData(
     User.countDocuments(filter),
   ]);
 
-  const results = await Promise.all(
-    users.map(async (user) => {
-      const { email, fullName } = user;
+  // same rule as the participant's own page: every event they're in, led or not
+  const emails = users.map((u) => u.email);
+  const [dues, txs] = await Promise.all([
+    loadDues(emails),
+    Transaction.find({ userEmail: { $in: emails } }).sort({ createdAt: -1 }).lean<ITransaction[]>(),
+  ]);
+  const results = users.map((user) => {
+    const d = dues.get(user.email)!;
+    const mine = JSON.parse(JSON.stringify(txs.filter((t) => t.userEmail === user.email)));
+    return {
+      fullName: user.fullName,
+      email: user.email,
+      mobileNumber: user.mobileNumber || "",
+      eventNames: d.eventRows.map((r) => r.name).join(", "),
+      individualSchemaCount: d.individualCount,
+      teamSchemaCount: d.teamCount,
+      payableAmount: d.payable,
+      numberOfTransactions: mine.length,
+      acknowledgedTransactions: mine.filter((t: ITransaction) => t.acknowledgementByAdmin).length,
+      acknowledgedAmount: d.acknowledged,
+      payClearance: d.cleared,
+      transactions: mine,
+    };
+  });
 
-      const teams = await Team.find({ leader: email }).lean<ITeam[]>();
-      if (teams.length === 0) return null;
-
-      let individualCount = 0;
-      let teamCount = 0;
-      const eventNames: string[] = [];
-
-      for (const team of teams) {
-        const event = await Event.findById(team.event).select("name teamSize").lean<IEvent>();
-        if (!event) continue;
-        const isIndividual = (event.teamSize ?? 1) === 1;
-        if (isIndividual) individualCount++;
-        else teamCount++;
-        if (!eventNames.includes(event.name as string)) {
-          eventNames.push(event.name as string);
-        }
-      }
-
-      const payableAmount = calculatePayAmount(individualCount, teamCount);
-
-      const txs = await Transaction.find({ userEmail: email })
-        .sort({ createdAt: -1 })
-        .lean<ITransaction[]>();
-
-      const serializedTxs = JSON.parse(JSON.stringify(txs));
-      const acknowledgedAmount = serializedTxs.reduce(
-        (acc: number, t: ITransaction) => acc + (t.acknowledgementByAdmin ? t.amountAtAdmin : 0),
-        0,
-      );
-      const payClearance = acknowledgedAmount >= payableAmount && payableAmount > 0;
-
-      return {
-        fullName,
-        email,
-        mobileNumber: user.mobileNumber || "",
-        eventNames: eventNames.join(", "),
-        individualSchemaCount: individualCount,
-        teamSchemaCount: teamCount,
-        payableAmount,
-        numberOfTransactions: txs.length,
-        acknowledgedTransactions: serializedTxs.filter((t: ITransaction) => t.acknowledgementByAdmin).length,
-        acknowledgedAmount,
-        payClearance,
-        transactions: serializedTxs,
-      };
-    }),
-  );
-
-  return { rows: JSON.parse(JSON.stringify(results.filter((r) => r !== null))), total };
+  return { rows: JSON.parse(JSON.stringify(results)), total };
 }
 
-// Global cleared/pending counts (across ALL external participants, not just
-// the current page) based on the stored clearanceApproval flag, which the
-// same acknowledge/record actions above keep in sync with payClearance.
+// Global cleared/pending counts (across ALL external participants, not just the current page), from the
+// stored clearanceApproval flag. syncClearance (dues.ts) keeps that flag true to what each person owes now:
+// it runs after payments are confirmed and whenever someone joins or leaves an event.
 export async function getPaymentStatusCounts(): Promise<{ cleared: number; pending: number }> {
   await requireRole(...STAFF);
   await connectToDatabase();

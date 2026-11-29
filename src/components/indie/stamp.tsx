@@ -68,11 +68,11 @@ export function Stamp({
             >
               <h3
                 className={`${big ? "text-6xl sm:text-7xl" : compact ? "text-[1.8rem]" : "text-[2.5rem]"} break-words font-extrabold uppercase leading-[0.9] tracking-tight [text-shadow:0_2px_0_rgba(255,255,255,0.55)]`}
-                style={{ color: culture?.ink ?? "#1a0505" }}
+                style={{ color: culture?.bandInk ?? culture?.ink ?? "#1a0505" }}
               >
                 {name}
               </h3>
-              <p className={`${big ? "mt-1 text-xl" : "mt-0.5 text-xs"} font-bold uppercase tracking-[0.3em]`} style={{ color: culture?.sub ?? "#7a1c1c" }}>
+              <p className={`${big ? "mt-1 text-xl" : "mt-0.5 text-xs"} font-bold uppercase tracking-[0.3em]`} style={{ color: culture?.bandSub ?? culture?.sub ?? "#7a1c1c" }}>
                 {culture ? "India" : category}
               </p>
               <div className={`flex items-center justify-between gap-2 ${big ? "mt-3" : "mt-2"}`}>

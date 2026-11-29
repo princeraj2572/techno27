@@ -311,6 +311,10 @@ export const EVENT_MEDIA: Record<string, EventMedia> = Object.fromEntries(ALL_EV
 export const EVENTS_BANNER: string | undefined = "/images/banners/events.jpg"; // e.g. "/images/events-banner.jpg", ~1600 x 600
 export const REVEAL_DATE = "2026-11-20T00:00:00+05:30";
 export const FEST_START = "2027-02-16T10:00:00+05:30";
+// The fest's announced total prize money, shown on the home and events pages. Set by the organisers:
+// the per-event pools on the event pages add up to less, because some events' prizes are still to be announced.
+export const TOTAL_PRIZE_MONEY = 400000;
+export const TOTAL_PRIZE_LABEL = "₹4 lakh";
 
 export const EVENT_STEPS = [
   { n: "01", title: "Browse", text: "Filter by category or search to find the events that fit you." },

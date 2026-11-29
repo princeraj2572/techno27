@@ -31,15 +31,15 @@ export const techlab: EventData = {
   subEvents: [
     "Working Models",
     "Non-Working Models",
-    "Poster Presentation",
-    "App & Web Development",
+    "Poster Presentations",
+    "App and Web Development",
   ],
   // Wording copied exactly from the event's official document; " · " separates its bullet points.
   subEventInfo: {
     "Working Models": "Functional prototypes demonstrating innovative concepts, processes, or practical applications.",
     "Non-Working Models": "Conceptual or demonstrative models representing innovative designs, systems, or engineering solutions.",
-    "Poster Presentation": "Visual presentations highlighting innovative ideas, research findings, technical developments, or engineering solutions.",
-    "App & Web Development": "Innovative mobile, web-based, or software applications designed to address practical challenges.",
+    "Poster Presentations": "Visual presentations highlighting innovative ideas, research findings, technical developments, or engineering solutions.",
+    "App and Web Development": "Innovative mobile, web-based, or software applications designed to address practical challenges.",
   },
 
   // ---- look ----

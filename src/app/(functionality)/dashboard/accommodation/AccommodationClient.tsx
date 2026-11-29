@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { setAccommodationDetailsAction } from "@/features/accommodation/accommodation-actions";
+import { STAY_FROM, STAY_TO, stayDatesProblem } from "@/features/accommodation/stay-window";
 import {
   Hotel, CheckCircle2, Pencil, Calendar, User2, Building2,
   AlignLeft, Users, Phone,
@@ -61,8 +62,9 @@ export default function AccommodationClient({ initial, userUniversity, userGende
       setError("Please fill all required fields.");
       return;
     }
-    if (new Date(departureTime) <= new Date(arrivalTime)) {
-      setError("Departure must be after arrival.");
+    const problem = stayDatesProblem(new Date(arrivalTime), new Date(departureTime));
+    if (problem) {
+      setError(problem);
       return;
     }
     setSaving(true);
@@ -79,8 +81,8 @@ export default function AccommodationClient({ initial, userUniversity, userGende
       setEditing(false);
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
-    } catch {
-      setError("Failed to save. Please try again.");
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : "Couldn't save. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -203,6 +205,8 @@ export default function AccommodationClient({ initial, userUniversity, userGende
         </label>
         <input
           type="datetime-local"
+          min={STAY_FROM}
+          max={STAY_TO}
           value={arrivalTime}
           onChange={(e) => setArrivalTime(e.target.value)}
           required
@@ -217,6 +221,8 @@ export default function AccommodationClient({ initial, userUniversity, userGende
         </label>
         <input
           type="datetime-local"
+          min={arrivalTime || STAY_FROM}
+          max={STAY_TO}
           value={departureTime}
           onChange={(e) => setDepartureTime(e.target.value)}
           required

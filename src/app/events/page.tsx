@@ -5,7 +5,7 @@ import { ArrowRight, CalendarDays, MapPin, Trophy, Users } from "lucide-react";
 import { PUBLIC_EVENTS } from "@/features/events/data/public-events";
 import {
   EVENTS_BANNER, EVENT_FAQ, EVENT_MEDIA, EVENT_STEPS, FEST_START,
-  SPONSOR_TIERS, getEventMock,
+  SPONSOR_TIERS, TOTAL_PRIZE_MONEY, getEventMock,
 } from "@/data/dummy";
 import { EventsCards } from "@/components/events/events-cards";
 import { Countdown } from "@/components/events/countdown";
@@ -43,17 +43,15 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     };
   });
 
-  // prizes are "To be announced" until decided; non-numeric ones count as 0 and the stat hides while the total is 0
-  const totalPrize = cards.reduce((n, c) => n + (parseInt(c.prize.replace(/[^\d]/g, ""), 10) || 0), 0);
   const featured = cards.reduce((a, b) => (b.subEvents.length > a.subEvents.length ? b : a));
   const presenters = SPONSOR_TIERS.flatMap((t) => t.sponsors).slice(0, 5);
 
   const stats = [
     { to: PUBLIC_EVENTS.length, suffix: "", label: "Events" },
     { to: totalSub, suffix: "", label: "Competitions" },
-    { to: Math.round(totalPrize / 1000), prefix: "₹", suffix: "K", label: "Total prizes" },
+    { to: TOTAL_PRIZE_MONEY / 100000, prefix: "₹", suffix: " lakh", label: "Total prizes" }, // organisers' announced total (dummy.ts)
     { to: SCHEDULE.length, suffix: "", label: "Days" },
-  ].filter((s) => s.label !== "Total prizes" || totalPrize > 0);
+  ];
 
   return (
     <PageShell>

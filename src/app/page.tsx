@@ -5,7 +5,7 @@ import { PUBLIC_EVENTS } from "@/features/events/data/public-events";
 import { ALL_EVENTS } from "@/features/events/data/all-events";
 import { SCHEDULE } from "@/data/schedule";
 // import { RevealPopup } from "@/components/indie/reveal-popup";
-import { EVENT_MEDIA, GALLERY, JUNOON_NIGHTS, TESTIMONIALS } from "@/data/dummy";
+import { EVENT_MEDIA, GALLERY, JUNOON_NIGHTS, TESTIMONIALS, TOTAL_PRIZE_LABEL } from "@/data/dummy";
 import { CULTURES } from "@/components/indie/culture-art";
 import { Postmark, Stamp } from "@/components/indie/stamp";
 import { CutoutTitle } from "@/components/indie/cutout-title";
@@ -24,7 +24,7 @@ const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 const NOTES = [
   { tag: "New", date: "16–18 Feb 2027", title: "The schedule is out", text: "All three days, with every event's time and venue, are on the schedule page." },
-  { tag: "Prizes", date: `${PRIZES.length} events`, title: `${rupees(PRIZES.reduce((a, b) => a + b, 0))} prize pool`, text: `Every event page now shows its prize pool, from ${rupees(Math.min(...PRIZES))} to ${rupees(Math.max(...PRIZES))}.` },
+  { tag: "Prizes", date: `${PRIZES.length} events`, title: `${TOTAL_PRIZE_LABEL} in prizes`, text: `Every event page now shows its prize pool, from ${rupees(Math.min(...PRIZES))} to ${rupees(Math.max(...PRIZES))}.` },
   { tag: "Soon", date: "Registrations", title: "Registrations open soon", text: "Sign up now with your OPJU email (free) or as an external participant, then pick your events when registration opens." },
 ];
 
@@ -74,8 +74,7 @@ function ActColumn({ count, dir }: { count: number; dir: "up" | "down" }) {
 }
 
 export default function HomePage() {
-  // Every number here is derived from the real event list; events whose prize is still "To be announced" count as 0.
-  const totalPrize = ALL_EVENTS.reduce((n, e) => n + (parseInt(e.prize.replace(/[^\d]/g, ""), 10) || 0), 0);
+  // Counts come from the real event list; the prize total is the organisers' announced figure (dummy.ts).
   // competitions = everything you can register for: sub-events (Tech-Lab, Drobotics, Kalakriti…) plus
   // standalone events (Codigo, Ideathon…); rounds and problem statements are not counted
   const totalSub = seedEvents.length;
@@ -84,7 +83,7 @@ export default function HomePage() {
     { to: PUBLIC_EVENTS.length, label: "Flagship events" },
     { to: totalSub, label: "Competitions" },
     { to: categories, label: "Categories" },
-    { text: totalPrize ? `₹${(totalPrize / 100000).toFixed(2)}L` : "TBA", label: "Prize pool" },
+    { text: TOTAL_PRIZE_LABEL, label: "Prize pool" },
   ];
   const nextUp = SCHEDULE[0].items.slice(0, 4);
 

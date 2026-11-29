@@ -68,6 +68,13 @@ export default function PaymentClient({ userEmail, summary: initial }: Props) {
   return (
     <div className="space-y-8">
 
+      {/* overpaid: e.g. left an event after paying */}
+      {initial.overpaid > 0 && (
+        <p role="status" className="rounded-2xl border-[3px] border-[#1c1812] bg-[#fde9a8] px-5 py-3 text-sm font-semibold text-[#1c1812] shadow-[0_3px_0_#1c1812]">
+          You&apos;ve paid ₹{initial.overpaid} more than you now owe, probably because you left an event after paying. Ask the help desk about a refund.
+        </p>
+      )}
+
       {/* 1. Status */}
       <div
         className={`rounded-2xl border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] px-6 py-6 ${
@@ -85,7 +92,7 @@ export default function PaymentClient({ userEmail, summary: initial }: Props) {
         ) : (
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-sm font-bold uppercase tracking-widest">Amount due</p>
+              <p className="text-sm font-bold uppercase tracking-widest">Payment not cleared · amount due</p>
               <p className={`text-6xl leading-none tabular-nums ${display.className}`}>₹{remaining}</p>
               <p className="mt-2 text-base font-semibold">
                 Total fee: ₹{payableAmount}

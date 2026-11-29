@@ -11,6 +11,7 @@ import { Download, ChevronRight, CheckCircle2, Clock } from "lucide-react";
 import Link from "next/link";
 import { TicketTitle } from "@/components/indie/gold-poster";
 import { literalRegex } from "@/lib/search";
+import { loadDues } from "@/features/payments/dues";
 
 type PayRow = {
   email: string; fullName: string; participantId?: string;
@@ -33,24 +34,21 @@ async function getData(params: { q: string; status: string; page: number; limit:
     .lean();
 
   const emails = externalUsers.map((u: { email: string }) => u.email);
-  const allTx = await Transaction.find({ userEmail: { $in: emails } }).lean();
-
-  const txByEmail = new Map<string, typeof allTx>();
-  for (const tx of allTx as { userEmail: string }[]) {
-    if (!txByEmail.has(tx.userEmail)) txByEmail.set(tx.userEmail, []);
-    txByEmail.get(tx.userEmail)!.push(tx as never);
-  }
+  // what each person owes comes from the same rule as their payment page (every event they're in)
+  const [dues, allTx] = await Promise.all([loadDues(emails), Transaction.find({ userEmail: { $in: emails } }).select("userEmail").lean()]);
+  const txCount = new Map<string, number>();
+  for (const tx of allTx as { userEmail: string }[]) txCount.set(tx.userEmail, (txCount.get(tx.userEmail) ?? 0) + 1);
 
   const allRows: PayRow[] = JSON.parse(JSON.stringify(externalUsers)).map((u: { email: string; fullName: string; participantId?: string }) => {
-    const txs = (txByEmail.get(u.email) ?? []) as { currentPayAmount?: number; amountAtAdmin?: number; clearanceApproval?: boolean }[];
+    const d = dues.get(u.email)!;
     return {
       email: u.email,
       fullName: u.fullName,
       participantId: u.participantId,
-      payableAmount: txs.reduce((s, t) => s + (t.currentPayAmount ?? 0), 0),
-      acknowledgedAmount: txs.reduce((s, t) => s + (t.amountAtAdmin ?? 0), 0),
-      payClearance: txs.some((t) => t.clearanceApproval),
-      txCount: txs.length,
+      payableAmount: d.payable,
+      acknowledgedAmount: d.acknowledged,
+      payClearance: d.cleared,
+      txCount: txCount.get(u.email) ?? 0,
     };
   });
 

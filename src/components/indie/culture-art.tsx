@@ -8,6 +8,9 @@ export interface Culture {
   landmark: string;
   ink: string; // title colour (on sky)
   sub: string; // state line colour (on sky)
+  // title/state colours on the stamp's cream name band, when `ink`/`sub` are too pale for it (night scenes)
+  bandInk?: string;
+  bandSub?: string;
   sky: [string, string];
   draw: () => ReactNode;
 }
@@ -191,7 +194,7 @@ export const CULTURES: Record<string, Culture> = {
   },
   // Antaragni — inner fire, dance: Gujarat's Garba under the moon
   antaragni: {
-    state: "Gujarat", landmark: "Garba circle", ink: "#ffe9a8", sub: "#ffb347", sky: ["#2a1055", "#8a2f8f"],
+    state: "Gujarat", landmark: "Garba circle", ink: "#ffe9a8", sub: "#ffb347", bandInk: "#3b1160", bandSub: "#8a2f8f", sky: ["#2a1055", "#8a2f8f"],
     draw: () => (
       <>
         <g fill="#fff" opacity="0.85">{[[30, 130], [70, 175], [120, 150], [200, 168], [270, 215], [40, 240], [255, 140]].map(([x, y]) => <circle key={`${x}`} cx={x} cy={y} r="1.8" />)}</g>
