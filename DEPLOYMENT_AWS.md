@@ -9,7 +9,7 @@ This guide takes the site from this repo to a live HTTPS domain on one EC2 serve
         │  Nginx  ── TLS (Let's Encrypt), security headers, gzip               │
         │    ├── /uploads/*  →  served from /var/www/techno27-uploads (disk)  │
         │    └── everything else → 127.0.0.1:3000                              │
-        │  PM2  →  next start  (Node 22, Next.js 15)                           │
+        │  PM2  →  next start  (Node 24, Next.js 15)                           │
         └──────┬──────────────────────────────┬────────────────────────────────┘
                │ 27017 (TLS)                  │ 465/587 (TLS)
         MongoDB Atlas cluster           Gmail SMTP (OTP emails)
@@ -123,7 +123,7 @@ sudo timedatectl set-timezone Asia/Kolkata
 
 ### 4.2 Node.js 22 and PM2
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
 sudo apt -y install nodejs
 node -v          # v22.x
 sudo npm i -g pm2
@@ -192,7 +192,7 @@ It does the following:
 
 Notes:
 - No `output: "standalone"` is needed; `next start` runs straight from the release folder.
-- This exact build (`npm ci` + `next build` + `next start` on Node 22, Linux x86_64) has been verified on `main` @ `cfe676f`.
+- This exact build (`npm ci` + `next build` + `next start` on Node 24, Linux x86_64) has been verified on `main` @ `bc30b92`.
 
 ### 5.5 Keep PM2 running across reboots
 ```bash
