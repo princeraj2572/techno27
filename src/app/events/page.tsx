@@ -56,7 +56,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   return (
     <PageShell>
       {/* Header: title + banner slot */}
-      <Band tone="crimson" mandala ghost="Something for every genre" className="!pb-10 !pt-12">
+      <Band tone="festival" ghost="Something for every genre" className="!pb-10 !pt-12">
         <div>
           <h1 className={`text-6xl sm:text-8xl leading-[0.9] indie-outline ${serif.className}`}>Events</h1>
           <p className="mt-2 text-xl sm:text-2xl font-bold uppercase text-[#f5edd8]">

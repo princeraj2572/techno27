@@ -16,7 +16,7 @@ export type BoardTheme = {
   tabOn: [string, string]; // selected day / filter [background, text]
   font?: string; // optional font family for times and titles
   date?: string; // header date colour (defaults to `title`)
-  flap?: boolean; // show the time on split-flap tiles (24-hour, like airport boards)
+  flap?: boolean; // show the time on split-flap tiles (12-hour, with an AM/PM tile)
   tile?: [string, string]; // split-flap tile [background, digit colour]
 };
 
@@ -30,6 +30,8 @@ const KIND_COLOR: Record<ScheduleKind, string> = {
 };
 const FILTERS: ("All" | ScheduleKind)[] = ["All", "Technical", "Cultural", "Management", "Fun", "Special"];
 const time12 = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+// split-flap digits "hh:mm" in 12-hour time, and the AM/PM that goes beside them
+const flap12 = (t: string) => { const [h, m] = t.split(":").map(Number); return { digits: `${String(h % 12 || 12).padStart(2, "0")}:${String(m).padStart(2, "0")}`, half: h < 12 ? "AM" : "PM" }; };
 
 export type BoardThemeName = keyof typeof BOARD_THEMES;
 
@@ -93,12 +95,13 @@ export function DeparturesBoard({ days, theme = "tricolourFlap" }: { days: Sched
         </div>
         <ul>
           {rows.map((r) => (
-            <li key={r.time + r.title} className="grid grid-cols-[96px_1fr] gap-x-3 px-3 py-3 sm:px-4 sm:grid-cols-[110px_1fr_auto] sm:items-center sm:gap-x-4" style={{ borderTop: `1px solid ${t.line}` }}>
+            <li key={r.time + r.title} className="grid grid-cols-[124px_1fr] gap-x-3 px-3 py-3 sm:px-4 sm:grid-cols-[140px_1fr_auto] sm:items-center sm:gap-x-4" style={{ borderTop: `1px solid ${t.line}` }}>
               {t.flap ? (
                 <span className="flex items-center gap-0.5 self-start font-mono text-base font-bold sm:self-center sm:text-lg" aria-label={time12(r.time)}>
-                  {r.time.split("").map((c, i) => (
+                  {flap12(r.time).digits.split("").map((c, i) => (
                     <span key={i} aria-hidden className="relative rounded-sm px-[3px] leading-tight shadow-[inset_0_-1px_0_rgba(0,0,0,.6)] after:absolute after:inset-x-0 after:top-1/2 after:h-px after:bg-black/60" style={{ background: t.tile?.[0] ?? "#2a2a2a", color: t.tile?.[1] ?? "#ffffff" }}>{c}</span>
                   ))}
+                  <span aria-hidden className="ml-1 rounded-sm bg-[#ff9933] px-1 text-[11px] leading-[1.6] text-[#1c1812] sm:text-xs">{flap12(r.time).half}</span>
                 </span>
               ) : (
                 <span className="text-base font-bold tabular-nums sm:text-lg" style={{ fontFamily: t.font }}>{time12(r.time)}</span>

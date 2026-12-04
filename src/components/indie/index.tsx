@@ -258,6 +258,8 @@ const BAND_TONES = {
   black: "bg-black text-[#f5edd8]",
   pink: "bg-[#ff2d8a] text-black",
   teal: "bg-[#0e5b57] text-[#f5edd8]",
+  // wine red of the events banner's drapes and lehenga
+  festival: "bg-[#6b1426] text-[#f5edd8]",
 } as const;
 export type BandTone = keyof typeof BAND_TONES;
 

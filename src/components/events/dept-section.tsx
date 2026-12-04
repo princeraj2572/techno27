@@ -49,7 +49,7 @@ function Photo({ person, p, small = false }: { person: TeamMember; p: PosterPale
 function Contact({ person, p }: { person: TeamMember; p: PosterPalette }) {
   return (
     <>
-      <a href={`tel:${person.phone.replace(/\s/g, "")}`} className="flex items-center gap-1.5 text-[15px] font-semibold tabular-nums hover:underline">
+      <a href={`tel:${person.phone.replace(/\s/g, "")}`} className="flex items-center gap-1.5 text-[13px] font-semibold tabular-nums hover:underline md:text-[15px]">
         <Phone className="h-3.5 w-3.5 shrink-0" style={{ color: p.line }} />{person.phone}
       </a>
       {person.email && (
@@ -61,23 +61,26 @@ function Contact({ person, p }: { person: TeamMember; p: PosterPalette }) {
   );
 }
 
-// The department's leads (conveners): every photo the same big size, name and phone underneath.
-// Photo sizes for one card, sized to the desktop card (1150px wide, ~395px tall under the banner):
+// Photo sizes for one card, sized to the desktop card (1150px wide, ~355px tall between the banner and the bottom line):
 // the biggest conveners (up to 240px) that still leave the co-conveners at least 88px, with co-conveners
 // at most 60% of a convener so the leads stay clearly bigger. Smaller screens shrink with the card.
 function crewLayout(leads: number, crew: number) {
-  const fits = (w: number, rows: number, text: number) => rows * (w * 1.25 + text) <= 395;
+  const fits = (w: number, rows: number, text: number) => rows * (w * 1.25 + text) <= 355;
   for (const leadW of [240, 200, 176, 160, 144]) {
     if (leads && !fits(leadW, 1, 90)) continue;
     const used = leads ? leads * leadW + (leads - 1) * 20 + 48 : 0;
     if (!crew) return { leadW, cols: 0, coW: 0, used };
     const cap = Math.round(leadW * 0.6), room = 1150 - used - 16; // a little slack for rounding
     let best = { cols: 0, coW: 0 };
-    for (let c = 1; c <= crew; c++) {
-      const w = Math.min(cap, Math.floor((room - (c - 1) * 12) / c));
-      if (fits(w, Math.ceil(crew / c), 60) && w > best.coW) best = { cols: c, coW: w };
+    // beside three or more conveners, a few co-conveners read best two to a row (2 + 1, 2 + 2)
+    const maxCols = leads >= 3 && crew <= 4 ? 2 : crew;
+    for (let c = 1; c <= maxCols; c++) {
+      const rows = Math.ceil(crew / c);
+      // as wide as the column allows, but no taller than the rows can be
+      const w = Math.min(cap, Math.floor((room - (c - 1) * 12) / c), Math.floor((355 / rows - 60) / 1.25));
+      if (w > best.coW) best = { cols: c, coW: w };
     }
-    if (best.coW >= 88 || leadW === 144) return { leadW, ...best, used };
+    if (best.coW >= 85 || leadW === 144) return { leadW, ...best, used };
   }
   return { leadW: 144, cols: crew, coW: 88, used: 0 }; // unreachable: the 144 step always returns
 }
@@ -85,13 +88,14 @@ function crewLayout(leads: number, crew: number) {
 // Conveners side by side: big photo, then role, name and phone underneath.
 function Leads({ leads, p, w }: { leads: [TeamMember, string][]; p: PosterPalette; w: number }) {
   return (
-    <ul className="flex shrink-0 flex-wrap justify-center gap-5 md:flex-nowrap">
+    // phones: two per row (one, centred, when alone); from md up: one row at the planned width
+    <ul className={`grid w-full gap-x-4 gap-y-5 md:flex md:w-auto md:shrink-0 md:flex-nowrap md:justify-center md:gap-5 ${leads.length > 1 ? "grid-cols-2" : "justify-items-center"}`}>
       {leads.map(([person, role]) => (
-        <li key={person.name + role} className="group/person max-w-full" style={{ width: w }}>
+        <li key={person.name + role} className={`group/person w-full md:w-[var(--w)] md:max-w-full ${leads.length > 1 ? "" : "max-w-[14rem]"}`} style={{ "--w": `${w}px` } as React.CSSProperties}>
           <Photo person={person} p={p} />
           <div className="mt-2.5 space-y-0.5 leading-tight">
             <p className="text-[11px] font-bold uppercase tracking-[0.3em]" style={{ color: p.line }}>{role}</p>
-            <p className="text-xl font-bold leading-snug">{person.name}</p>
+            <p className="text-base font-bold leading-snug md:text-xl">{person.name}</p>
             <Contact person={person} p={p} />
           </div>
         </li>
@@ -142,7 +146,7 @@ export function DeptSection({ dept, index, total }: { dept: Department; index: n
               <span key={k} className={`h-2.5 w-3 rounded-full bg-[#1a0f08] ${k >= 6 ? "hidden sm:block" : ""}`} />
             ))}
           </div>
-          <div data-dept-body="" className="relative flex flex-col overflow-hidden p-5 sm:p-7 md:min-h-[35.25rem]" style={{ border: `2px solid ${p.line}` }}>
+          <div data-dept-body="" className="relative flex flex-col overflow-hidden p-5 sm:p-7 md:min-h-[35.75rem]" style={{ border: `2px solid ${p.line}` }}>
             {[["left-1.5 top-1.5"], ["right-1.5 top-1.5"], ["left-1.5 bottom-1.5"], ["right-1.5 bottom-1.5"]].map(([pos]) => (
               <Rosette key={pos} color={p.line} className={`z-10 ${pos}`} />
             ))}
@@ -150,17 +154,14 @@ export function DeptSection({ dept, index, total }: { dept: Department; index: n
             {/* title banner in the department's accent colour, curved bottom edge (the old left panel's look) */}
             <div className="-mx-5 -mt-5 sm:-mx-7 sm:-mt-7">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-6 pb-8 pt-6 sm:px-8" style={{ background: p.accent, borderRadius: "18px 18px 0 0" }}>
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-[3px] border-black bg-white shadow-[3px_3px_0_0_#000] transition-transform group-hover:rotate-6 group-hover:scale-110">
+                <span className="flex h-12 w-12 shrink-0 md:h-14 md:w-14 items-center justify-center rounded-full border-[3px] border-black bg-white shadow-[3px_3px_0_0_#000] transition-transform group-hover:rotate-6 group-hover:scale-110">
                   <Icon className="h-7 w-7" style={{ color: p.main }} />
                 </span>
                 <div className="min-w-0">
-                  <h3 className={`${f.title.length > 24 ? "text-3xl" : "text-4xl"} uppercase leading-[0.95] tracking-wide [word-spacing:0.3em] ${serif.className}`} style={{ color: p.bannerInk, textShadow: `3px 3px 0 ${p.bannerShadow}` }}>{f.title}</h3>
-                  <p className={`mt-1 text-xl leading-tight ${blockHindi.className}`} style={{ color: p.bannerInk }}>{f.hindi.join(" ")}</p>
+                  <h3 className={`${f.title.length > 24 ? "text-2xl md:text-3xl" : "text-3xl md:text-4xl"} uppercase leading-[0.95] tracking-wide [word-spacing:0.3em] ${serif.className}`} style={{ color: p.bannerInk, textShadow: `3px 3px 0 ${p.bannerShadow}` }}>{f.title}</h3>
+                  <p className={`mt-1 text-lg leading-tight md:text-xl ${blockHindi.className}`} style={{ color: p.bannerInk }}>{f.hindi.join(" ")}</p>
                 </div>
-                <div className="relative ml-auto max-w-sm text-right" style={{ color: p.bannerInk }}>
-                  <p className={`text-base italic leading-snug transition-opacity duration-200 group-hover:opacity-0 ${paper.className}`}>“{f.caption}”</p>
-                  <p aria-hidden className={`absolute inset-0 text-base font-semibold italic leading-snug opacity-0 transition-opacity duration-200 group-hover:opacity-100 ${paper.className}`}>“{f.alt}”</p>
-                </div>
+                <p className={`basis-full text-left text-base italic leading-snug md:ml-auto md:max-w-sm md:basis-auto md:text-right ${paper.className}`} style={{ color: p.bannerInk }}>“{f.caption}”</p>
               </div>
               <div aria-hidden className="relative z-[1] -mt-7 h-8" style={{ background: p.main, borderRadius: "50% 50% 0 0 / 100% 100% 0 0" }} />
             </div>
@@ -170,14 +171,14 @@ export function DeptSection({ dept, index, total }: { dept: Department; index: n
               <div className="flex flex-col items-center gap-6 md:flex-row md:items-start md:justify-center">
                 {leads.length > 0 && <Leads leads={leads} p={p} w={leadW} />}
                 {crew.length > 0 && (
-                  <div className={`min-w-0 max-w-full ${leads.length ? "md:border-l-2 md:border-dashed md:pl-6" : ""}`} style={{ borderColor: `${p.line}99`, width: `calc(${cols * coW + (cols - 1) * 12}px + ${leads.length ? "1.5rem + 2px" : "0px"})` }}>
+                  <div className={`w-full min-w-0 md:w-[var(--cw)] md:max-w-full ${leads.length ? "md:border-l-2 md:border-dashed md:pl-6" : ""}`} style={{ borderColor: `${p.line}99`, "--cw": `calc(${cols * coW + (cols - 1) * 12}px + ${leads.length ? "1.5rem + 2px" : "0px"})` } as React.CSSProperties}>
                     <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.35em]" style={{ color: p.line }}>Co-conveners</p>
                     <ul className="flex flex-wrap gap-x-3 gap-y-4">
                       {crew.map(([person]) => (
-                        <li key={person.name} className="group/person" style={{ width: `calc((100% - ${cols - 1} * 0.75rem) / ${cols})` }}>
+                        <li key={person.name} className="group/person w-[calc((100%-1.5rem)/3)] md:w-[var(--li)]" style={{ "--li": `calc((100% - ${cols - 1} * 0.75rem) / ${cols})` } as React.CSSProperties}>
                           <Photo person={person} p={p} small />
-                          <p className="mt-2 text-sm font-bold leading-tight">{person.name}</p>
-                          <a href={`tel:${person.phone.replace(/\s/g, "")}`} className="mt-0.5 block text-xs font-semibold tabular-nums hover:underline">{person.phone}</a>
+                          <p className="mt-2 text-[13px] font-bold leading-tight md:text-sm">{person.name}</p>
+                          <a href={`tel:${person.phone.replace(/\s/g, "")}`} className="mt-0.5 block text-[11px] font-semibold tabular-nums hover:underline md:text-xs">{person.phone}</a>
                         </li>
                       ))}
                     </ul>
@@ -185,6 +186,9 @@ export function DeptSection({ dept, index, total }: { dept: Department; index: n
                 )}
               </div>
             </div>
+
+            {/* the department's second one-liner, centred at the bottom */}
+            <p className={`mx-auto mt-4 max-w-2xl text-center text-base font-semibold italic leading-snug md:text-lg ${paper.className}`} style={{ color: p.line }}>“{f.alt}”</p>
           </div>
         </article>
         </div>

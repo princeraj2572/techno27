@@ -368,7 +368,7 @@ export const PARTNER_PACKAGES = [
 export interface DeptFlavor {
   title: string; // poster headline
   caption: string; // default Hinglish caption
-  alt: string; // cheekier caption shown on hover
+  alt: string; // second one-liner, shown centred at the bottom of the card
   hindi: [string, string]; // the headline in Devanagari, split for the two sides of the poster
   icon: string; // key into the icon map in dept-poster.tsx
   emoji: string;
