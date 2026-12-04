@@ -6,7 +6,6 @@ import {
   DEPT_FLAVOR, POSTER_PALETTES, initials, type Department, type PosterPalette, type TeamMember,
 } from "@/data/dummy";
 import { patternStyle, type PatternKind } from "@/features/events/data/event-themes";
-import { NimbuMirch } from "@/components/indie/nimbu-mirch";
 import { blockHindi, paper, serif } from "@/components/indie";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -26,40 +25,78 @@ const Rosette = ({ color, className }: { color: string; className: string }) => 
   </svg>
 );
 
-// One person: photo slot (real photo via member.photo), name, role, tap-to-call phone, tap-to-email address.
-function PersonCard({ person, role, p }: { person: TeamMember; role: string; p: PosterPalette }) {
+// Photo: the real one via member.photo, else initials on a pattern.
+function Photo({ person, p, small = false }: { person: TeamMember; p: PosterPalette; small?: boolean }) {
   return (
-    <li className="group/person mx-auto w-full max-w-[15rem] min-[480px]:max-w-none">
-      <div className="border-2 border-black bg-[#fdebc0] p-1.5 shadow-[4px_4px_0_0_#000] transition-transform duration-200 group-hover/person:-translate-y-1 group-hover/person:rotate-[0.8deg]">
-        <div className="relative aspect-[4/5] overflow-hidden border-2 border-black" style={{ background: `linear-gradient(160deg, ${p.accent}, ${p.main})` }}>
-          {person.photo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={person.photo} alt={person.name} className="absolute inset-0 h-full w-full object-cover" />
-          ) : (
-            <>
-              <div aria-hidden className="absolute inset-0 opacity-25" style={patternStyle("diamonds", "#ffffff")} />
-              <div className="absolute inset-3 flex flex-col items-center justify-center border-2 border-dashed border-white/60">
-                <span className={`text-5xl leading-none text-white [text-shadow:2px_2px_0_rgba(0,0,0,0.3)] ${serif.className}`}>{initials(person.name)}</span>
-                <span className="mt-1.5 text-[9px] font-bold uppercase tracking-[0.3em] text-white/85">Photo</span>
-              </div>
-            </>
-          )}
-          <span className="absolute left-1.5 top-1.5 border border-black bg-[#f5c928] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-black">{role}</span>
-        </div>
-      </div>
-
-      <div className="mt-3 space-y-1 leading-tight">
-        <p className="text-lg font-bold">{person.name}</p>
-        <a href={`tel:${person.phone.replace(/\s/g, "")}`} className="flex items-center gap-1.5 text-sm font-semibold tabular-nums opacity-95 hover:underline">
-          <Phone className="h-3.5 w-3.5 shrink-0" style={{ color: p.line }} />{person.phone}
-        </a>
-        {person.email && (
-          <a href={`mailto:${person.email}`} className="flex items-center gap-1.5 text-xs font-semibold opacity-90 hover:underline">
-            <Mail className="h-3.5 w-3.5 shrink-0" style={{ color: p.line }} /><span className="truncate">{person.email}</span>
-          </a>
+    <div className="border-2 border-black bg-[#fdebc0] p-1.5 shadow-[4px_4px_0_0_#000] transition-transform duration-200 group-hover/person:-translate-y-1 group-hover/person:rotate-[0.8deg]">
+      <div className="relative aspect-[4/5] overflow-hidden border-2 border-black" style={{ background: `linear-gradient(160deg, ${p.accent}, ${p.main})` }}>
+        {person.photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={person.photo} alt={person.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <>
+            <div aria-hidden className="absolute inset-0 opacity-25" style={patternStyle("diamonds", "#ffffff")} />
+            <div className="absolute inset-3 flex items-center justify-center border-2 border-dashed border-white/60">
+              <span className={`${small ? "text-3xl" : "text-6xl"} leading-none text-white [text-shadow:2px_2px_0_rgba(0,0,0,0.3)] ${serif.className}`}>{initials(person.name)}</span>
+            </div>
+          </>
         )}
       </div>
-    </li>
+    </div>
+  );
+}
+
+function Contact({ person, p }: { person: TeamMember; p: PosterPalette }) {
+  return (
+    <>
+      <a href={`tel:${person.phone.replace(/\s/g, "")}`} className="flex items-center gap-1.5 text-[15px] font-semibold tabular-nums hover:underline">
+        <Phone className="h-3.5 w-3.5 shrink-0" style={{ color: p.line }} />{person.phone}
+      </a>
+      {person.email && (
+        <a href={`mailto:${person.email}`} className="flex min-w-0 items-center gap-1.5 text-sm font-semibold hover:underline">
+          <Mail className="h-3.5 w-3.5 shrink-0" style={{ color: p.line }} /><span className="truncate">{person.email}</span>
+        </a>
+      )}
+    </>
+  );
+}
+
+// The department's leads (conveners): every photo the same big size, name and phone underneath.
+// Photo sizes for one card, sized to the desktop card (1150px wide, ~395px tall under the banner):
+// the biggest conveners (up to 240px) that still leave the co-conveners at least 88px, with co-conveners
+// at most 60% of a convener so the leads stay clearly bigger. Smaller screens shrink with the card.
+function crewLayout(leads: number, crew: number) {
+  const fits = (w: number, rows: number, text: number) => rows * (w * 1.25 + text) <= 395;
+  for (const leadW of [240, 200, 176, 160, 144]) {
+    if (leads && !fits(leadW, 1, 90)) continue;
+    const used = leads ? leads * leadW + (leads - 1) * 20 + 48 : 0;
+    if (!crew) return { leadW, cols: 0, coW: 0, used };
+    const cap = Math.round(leadW * 0.6), room = 1150 - used - 16; // a little slack for rounding
+    let best = { cols: 0, coW: 0 };
+    for (let c = 1; c <= crew; c++) {
+      const w = Math.min(cap, Math.floor((room - (c - 1) * 12) / c));
+      if (fits(w, Math.ceil(crew / c), 60) && w > best.coW) best = { cols: c, coW: w };
+    }
+    if (best.coW >= 88 || leadW === 144) return { leadW, ...best, used };
+  }
+  return { leadW: 144, cols: crew, coW: 88, used: 0 }; // unreachable: the 144 step always returns
+}
+
+// Conveners side by side: big photo, then role, name and phone underneath.
+function Leads({ leads, p, w }: { leads: [TeamMember, string][]; p: PosterPalette; w: number }) {
+  return (
+    <ul className="flex shrink-0 flex-wrap justify-center gap-5 md:flex-nowrap">
+      {leads.map(([person, role]) => (
+        <li key={person.name + role} className="group/person max-w-full" style={{ width: w }}>
+          <Photo person={person} p={p} />
+          <div className="mt-2.5 space-y-0.5 leading-tight">
+            <p className="text-[11px] font-bold uppercase tracking-[0.3em]" style={{ color: p.line }}>{role}</p>
+            <p className="text-xl font-bold leading-snug">{person.name}</p>
+            <Contact person={person} p={p} />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -69,8 +106,9 @@ export function DeptSection({ dept, index, total }: { dept: Department; index: n
   const f = DEPT_FLAVOR[dept.name];
   const p = POSTER_PALETTES[index % POSTER_PALETTES.length];
   const Icon = ICONS[f.icon] ?? Megaphone;
-  const titleSize = f.title.length <= 18 ? "text-4xl" : f.title.length <= 24 ? "text-3xl" : "text-[1.7rem]";
-  const people = dept.people.slice(0, 3); // conveners are listed first
+  const leads = dept.people.filter(([, role]) => role === "Convener");
+  const crew = dept.people.filter(([, role]) => role !== "Convener"); // co-conveners
+  const { leadW, cols, coW } = crewLayout(leads.length, crew.length);
 
   return (
     <section
@@ -80,14 +118,14 @@ export function DeptSection({ dept, index, total }: { dept: Department; index: n
     >
       <div aria-hidden data-dept-bg="" className="absolute inset-0 opacity-[0.16]" style={patternStyle(SECTION_PATTERN[index % SECTION_PATTERN.length], p.main)} />
 
-      <div data-dept-inner="" className="relative mx-auto max-w-6xl px-6 py-12">
+      <div data-dept-inner="" className="relative mx-auto max-w-7xl px-6 py-12">
         {/* section header */}
         <div data-dept-head="" className="mb-6 flex flex-wrap items-center gap-3 text-[#1a0f08]">
           <span className="border-2 border-black bg-[#f5c928] px-2.5 py-0.5 text-sm font-bold tracking-[0.2em] shadow-[2px_2px_0_0_#000]">
             {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
           </span>
           <h2 className={`text-2xl sm:text-3xl ${serif.className}`}>{dept.name}</h2>
-          <span className="ml-auto text-xs font-bold uppercase tracking-[0.3em] opacity-60">{people.length} people</span>
+          <span className="ml-auto text-xs font-bold uppercase tracking-[0.3em] opacity-60">{dept.people.length} people</span>
         </div>
 
         {/* calendar page: spiral rings on top (on desktop DeptCalendar stacks these and flips them) */}
@@ -104,60 +142,48 @@ export function DeptSection({ dept, index, total }: { dept: Department; index: n
               <span key={k} className={`h-2.5 w-3 rounded-full bg-[#1a0f08] ${k >= 6 ? "hidden sm:block" : ""}`} />
             ))}
           </div>
-          <div className="relative overflow-hidden md:grid md:grid-cols-[21rem_1fr]" style={{ border: `2px solid ${p.line}` }}>
+          <div data-dept-body="" className="relative flex flex-col overflow-hidden p-5 sm:p-7 md:min-h-[35.25rem]" style={{ border: `2px solid ${p.line}` }}>
             {[["left-1.5 top-1.5"], ["right-1.5 top-1.5"], ["left-1.5 bottom-1.5"], ["right-1.5 bottom-1.5"]].map(([pos]) => (
               <Rosette key={pos} color={p.line} className={`z-10 ${pos}`} />
             ))}
 
-            {/* left: title panel */}
-            <div className="relative flex flex-col">
-              <div className="px-6 pb-9 pt-7 text-center" style={{ background: p.accent, borderRadius: "18px 18px 0 0" }}>
-                <h3 className={`${titleSize} uppercase leading-[0.95] tracking-tight ${serif.className}`} style={{ color: p.bannerInk, textShadow: `3px 3px 0 ${p.bannerShadow}` }}>
-                  {f.title}
-                </h3>
-              </div>
-              <div aria-hidden className="relative z-[1] -mt-7 h-8 shrink-0" style={{ background: p.main, borderRadius: "50% 50% 0 0 / 100% 100% 0 0" }} />
-
-              <div className="-mt-1 flex items-start justify-between gap-2 px-4">
-                <span className={`text-xl leading-tight ${blockHindi.className}`}>{f.hindi[0]}</span>
-                <span className={`text-right text-xl leading-tight ${blockHindi.className}`}>{f.hindi[1]}</span>
-              </div>
-
-              <div className="relative mx-auto mt-3 w-[46%]">
-                <div aria-hidden className="absolute -inset-2 rounded-[50%]" style={{ border: `2.5px dotted ${p.line}` }} />
-                <div className="relative aspect-[4/5] overflow-hidden rounded-[50%] border-2" style={{ background: p.sky, borderColor: p.line }}>
-                  <span aria-hidden className="absolute -left-6 top-[34%] h-[26%] w-[150%] -rotate-[28deg]" style={{ background: p.shape }} />
-                  <span aria-hidden className="absolute -right-8 top-[8%] h-[16%] w-[130%] rotate-[24deg] opacity-80" style={{ background: p.accent }} />
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="flex h-14 w-14 items-center justify-center rounded-full border-[3px] border-black bg-white shadow-[3px_3px_0_0_#000] transition-transform group-hover:rotate-6 group-hover:scale-110">
-                      <Icon className="h-7 w-7" style={{ color: p.main }} />
-                    </span>
-                  </div>
+            {/* title banner in the department's accent colour, curved bottom edge (the old left panel's look) */}
+            <div className="-mx-5 -mt-5 sm:-mx-7 sm:-mt-7">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-6 pb-8 pt-6 sm:px-8" style={{ background: p.accent, borderRadius: "18px 18px 0 0" }}>
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-[3px] border-black bg-white shadow-[3px_3px_0_0_#000] transition-transform group-hover:rotate-6 group-hover:scale-110">
+                  <Icon className="h-7 w-7" style={{ color: p.main }} />
+                </span>
+                <div className="min-w-0">
+                  <h3 className={`${f.title.length > 24 ? "text-3xl" : "text-4xl"} uppercase leading-[0.95] tracking-wide [word-spacing:0.3em] ${serif.className}`} style={{ color: p.bannerInk, textShadow: `3px 3px 0 ${p.bannerShadow}` }}>{f.title}</h3>
+                  <p className={`mt-1 text-xl leading-tight ${blockHindi.className}`} style={{ color: p.bannerInk }}>{f.hindi.join(" ")}</p>
+                </div>
+                <div className="relative ml-auto max-w-sm text-right" style={{ color: p.bannerInk }}>
+                  <p className={`text-base italic leading-snug transition-opacity duration-200 group-hover:opacity-0 ${paper.className}`}>“{f.caption}”</p>
+                  <p aria-hidden className={`absolute inset-0 text-base font-semibold italic leading-snug opacity-0 transition-opacity duration-200 group-hover:opacity-100 ${paper.className}`}>“{f.alt}”</p>
                 </div>
               </div>
-              <NimbuMirch className="pointer-events-none absolute left-3 top-[50%] h-12 w-auto" delay="0.2s" />
-              <NimbuMirch className="pointer-events-none absolute right-3 top-[50%] h-12 w-auto" delay="1s" />
-
-              <div className="relative mx-5 mb-5 mt-5 min-h-[3.4rem] text-center">
-                <p className={`text-base italic leading-snug transition-opacity duration-200 group-hover:opacity-0 ${paper.className}`}>“{f.caption}”</p>
-                <p aria-hidden className={`absolute inset-0 text-base font-semibold italic leading-snug opacity-0 transition-opacity duration-200 group-hover:opacity-100 ${paper.className}`} style={{ color: p.line }}>“{f.alt}”</p>
-              </div>
+              <div aria-hidden className="relative z-[1] -mt-7 h-8" style={{ background: p.main, borderRadius: "50% 50% 0 0 / 100% 100% 0 0" }} />
             </div>
 
-            {/* right: the crew */}
-            <div className="relative flex flex-col justify-center border-t-2 border-dashed p-5 sm:p-7 md:border-l-2 md:border-t-0" style={{ borderColor: `${p.line}99` }}>
-              <div className="mb-5 flex items-end justify-between gap-3">
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.35em]" style={{ color: p.line }}>Meet the crew</p>
-                  <p className={`text-2xl ${serif.className}`}>{f.title}</p>
-                </div>
+            <div className="relative flex flex-1 flex-col justify-center">
+              {!dept.people.length && <p className="text-center text-lg font-semibold">Student convenors of Junoon and Techno-aiMBiAtion.</p>}
+              <div className="flex flex-col items-center gap-6 md:flex-row md:items-start md:justify-center">
+                {leads.length > 0 && <Leads leads={leads} p={p} w={leadW} />}
+                {crew.length > 0 && (
+                  <div className={`min-w-0 max-w-full ${leads.length ? "md:border-l-2 md:border-dashed md:pl-6" : ""}`} style={{ borderColor: `${p.line}99`, width: `calc(${cols * coW + (cols - 1) * 12}px + ${leads.length ? "1.5rem + 2px" : "0px"})` }}>
+                    <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.35em]" style={{ color: p.line }}>Co-conveners</p>
+                    <ul className="flex flex-wrap gap-x-3 gap-y-4">
+                      {crew.map(([person]) => (
+                        <li key={person.name} className="group/person" style={{ width: `calc((100% - ${cols - 1} * 0.75rem) / ${cols})` }}>
+                          <Photo person={person} p={p} small />
+                          <p className="mt-2 text-sm font-bold leading-tight">{person.name}</p>
+                          <a href={`tel:${person.phone.replace(/\s/g, "")}`} className="mt-0.5 block text-xs font-semibold tabular-nums hover:underline">{person.phone}</a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
-              {!people.length && <p className="text-lg font-semibold">Student convenors of Junoon and Techno-aiMBiAtion.</p>}
-              <ul className="grid grid-cols-1 gap-5 min-[480px]:grid-cols-3">
-                {people.map(([person, role]) => (
-                  <PersonCard key={person.name + role} person={person} role={role} p={p} />
-                ))}
-              </ul>
             </div>
           </div>
         </article>

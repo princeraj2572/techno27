@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const STEP_VH = 70; // scroll distance per page flip, in % of the screen height
 const NAV = 64; // site navbar height (top-16)
-const RIFFLE_MS = 7500; // length of the riffle that plays when you first reach the calendar
 
 // Desk calendar: on wide screens the departments stack in one pinned calendar and each scroll
 // step flips the current page up over the rings. Phones keep the normal one-after-another list.
@@ -34,10 +33,8 @@ export function DeptCalendar({ ids, names, tints, pages }: { ids: string[]; name
     const rings = el.querySelector<HTMLElement>("[data-rings]")!;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let fit = 1, target = 0, shown = 0, raf = 0;
-    // intro: the first time you reach the calendar it riffles from the last page back to page 1
-    let introStart = 0, introDone = false;
-    // paper feel: the resting page sways with the pointer and its bottom edge lifts as you near it
-    let swayT = 0, sway = 0, peekT = 0, peek = 0;
+    // paper feel: the resting page sways a little with the pointer
+    let swayT = 0, sway = 0;
 
     // shrink pages taller than the space left (minus bottom padding and the card's 8px shadow);
     // one scale for every page, so the stack lines up
@@ -49,11 +46,9 @@ export function DeptCalendar({ ids, names, tints, pages }: { ids: string[]; name
       target = Math.max(0, Math.min(n - 1, (NAV - el.getBoundingClientRect().top) / (window.innerHeight * STEP_VH / 100)));
     };
     // How far page i has turned: 0 flat, 1 gone. Normally it turns between 10% and 90% of its scroll step
-    // (a short rest on each page), eased in and out like paper. During the riffle `spread` widens each
-    // page's turn so several pages are in the air at once, cascading like a real riffled calendar.
-    let spread = 1;
+    // (a short rest on each page), eased in and out like paper.
     const turn = (p: number, i: number) => {
-      const t = Math.max(0, Math.min(1, (p - i - 0.1) / (0.8 * spread)));
+      const t = Math.max(0, Math.min(1, (p - i - 0.1) / 0.8));
       return t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
     };
     const render = (p: number) => {
@@ -70,49 +65,32 @@ export function DeptCalendar({ ids, names, tints, pages }: { ids: string[]; name
         const lift = Math.sin(e * Math.PI); // 0 flat → 1 standing up → 0 over the top
         const hover = i === top ? 1 : 0;
         // swings up toward you and over the rings, showing its plain back, then fades behind
-        s.style.transform = `rotateX(${(e * 178 + hover * peek * 12).toFixed(2)}deg) rotateY(${(hover * sway * 2.5).toFixed(2)}deg) translateZ(${(lift * 40).toFixed(1)}px) scale(${fit})`;
+        s.style.transform = `rotateX(${(e * 178).toFixed(2)}deg) rotateY(${(hover * sway * 2.5).toFixed(2)}deg) translateZ(${(lift * 40).toFixed(1)}px) scale(${fit})`;
         // fade the faces, not the sheet: opacity on the sheet would flatten the 3D and show the front through the back
         const fade = String(e > 0.8 ? Math.max(0, 1 - (e - 0.8) / 0.2) : 1);
         front.style.opacity = fade;
         back.style.opacity = fade;
-        sheen.style.opacity = Math.min(1, lift * 0.7 + hover * peek * 0.45).toFixed(3);
+        sheen.style.opacity = Math.min(1, lift * 0.7).toFixed(3);
         // shadow the page above throws on this one: from a page being turned, or one lifted by the pointer
         const above = i > 0 ? turn(p, i - 1) : 0;
         const turning = above > 0 && above < 1 ? 0.45 * Math.min(1, above * 8) * (1 - above) : 0;
-        shade.style.opacity = Math.max(turning, i === top + 1 ? peek * 0.3 : 0).toFixed(3);
+        shade.style.opacity = turning.toFixed(3);
       });
     };
-    const tick = (now: number) => {
+    const tick = () => {
       raf = 0;
-      if (!introDone) {
-        // not reached yet: wait on the last page, the riffle starts from here
-      } else if (introStart) {
-        // riffle: a slow, fluid cascade from the last page back to where the scroll is
-        const k = Math.min(1, (now - introStart) / RIFFLE_MS);
-        const ease = (1 + Math.cos(k * Math.PI)) / 2; // 1 → 0, gentle at both ends
-        shown = target + (n - 1 - target) * ease;
-        spread = 1 + 2.5 * Math.sin(k * Math.PI); // widest mid-riffle, back to 1 so it lands without a jump
-        if (k === 1) { introStart = 0; spread = 1; }
-      } else {
-        // ease toward the scroll position so wheel steps glide instead of jumping
-        const d = target - shown;
-        shown = reduce || Math.abs(d) < 0.0005 ? target : shown + d * 0.14;
-      }
+      // ease toward the scroll position so wheel steps glide instead of jumping
+      const d = target - shown;
+      shown = reduce || Math.abs(d) < 0.0005 ? target : shown + d * 0.14;
       sway += (swayT - sway) * 0.12;
-      peek += (peekT - peek) * 0.12;
       render(shown);
-      setCurrent(Math.min(n - 1, Math.round(introStart || !introDone ? shown : target)));
-      const settling = Math.abs(swayT - sway) > 0.002 || Math.abs(peekT - peek) > 0.002;
-      if (introStart || (introDone && shown !== target) || settling) raf = requestAnimationFrame(tick);
+      setCurrent(Math.min(n - 1, Math.round(target)));
+      const settling = Math.abs(swayT - sway) > 0.002;
+      if (shown !== target || settling) raf = requestAnimationFrame(tick);
     };
     const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
     const onScroll = () => {
       read();
-      // start the riffle once the calendar is fully on screen (pinned under the navbar), when arriving at the start
-      if (!introDone && el.getBoundingClientRect().top <= NAV + 1) {
-        introDone = true;
-        if (!reduce && target < 1) introStart = performance.now();
-      }
       kick();
     };
     const onResize = () => { measure(); onScroll(); };
@@ -120,14 +98,12 @@ export function DeptCalendar({ ids, names, tints, pages }: { ids: string[]; name
       if (ev.pointerType !== "mouse") return;
       const r = area.getBoundingClientRect();
       swayT = ((ev.clientX - r.left) / r.width) * 2 - 1;
-      peekT = Math.max(0, ((ev.clientY - r.top) / r.height - 0.5) / 0.5); // lower half lifts the bottom edge
       kick();
     };
-    const onLeave = () => { swayT = 0; peekT = 0; kick(); };
+    const onLeave = () => { swayT = 0; kick(); };
     measure();
     read();
-    introDone = el.getBoundingClientRect().top <= NAV + 1; // loaded already on the calendar: no riffle
-    shown = introDone ? target : n - 1; // before the riffle, the pages wait turned over
+    shown = target;
     render(shown);
     setCurrent(Math.round(shown));
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -166,7 +142,7 @@ export function DeptCalendar({ ids, names, tints, pages }: { ids: string[]; name
         className="sticky top-16 flex h-[calc(100vh-4rem)] flex-col overflow-hidden transition-[background-color] duration-700"
         style={{ ["--cal-bg" as string]: `color-mix(in srgb, ${tints[current]} 22%, #fff3d6)`, backgroundColor: "var(--cal-bg)", backgroundImage: "radial-gradient(rgba(58,8,8,.12) 1px, transparent 1px)", backgroundSize: "14px 14px" }}
       >
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-6 pb-3 pt-6 text-[#1a0f08]">
+        <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-6 pb-3 pt-6 text-[#1a0f08]">
           <span className="border-2 border-black bg-[#f5c928] px-2.5 py-0.5 text-sm font-bold tracking-[0.2em] shadow-[2px_2px_0_0_#000] tabular-nums">
             {String(current + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
           </span>
@@ -174,7 +150,7 @@ export function DeptCalendar({ ids, names, tints, pages }: { ids: string[]; name
           <span className="ml-auto text-xs font-bold uppercase tracking-[0.3em] opacity-60">Scroll to flip ↓</span>
         </div>
 
-        <div data-area="" className="relative mx-auto w-full max-w-6xl flex-1 px-6 pb-4" style={{ perspective: "2200px" }}>
+        <div data-area="" className="relative mx-auto w-full max-w-7xl flex-1 px-6 pb-4" style={{ perspective: "2200px" }}>
           {/* the binding: twin wire loops, fixed while pages turn under/over them; same box and scale as a sheet so they meet its holes */}
           <div aria-hidden data-rings="" className="absolute inset-x-6 top-0" style={{ zIndex: 2 * n + 2, transformOrigin: "50% 1rem" }}>
             <Binding>{() => <WireLoop />}</Binding>

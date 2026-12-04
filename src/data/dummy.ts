@@ -95,8 +95,25 @@ export interface Department {
 
 // Source: official Techno-aiMBiAtion 2027 Organizing Team list (student team only).
 const ph = (d: string) => `+91 ${d.slice(0, 5)} ${d.slice(5)}`;
-const P = (role: string) => (name: string, phone: string): [TeamMember, string] => [{ name, phone: ph(phone) }, role];
-const conv = P("Convener"), team = P("Team");
+// People with a photo in public/images/team/<slug>.jpg (800 x 1000)
+const PHOTOS = new Set([
+  "aaditya-soni", "anirudh-gautam", "anisha-sudhir-vikhar", "ankit-sahu", "ankita-verma",
+  "ansh-arpan-bagh", "arjun-tiwari", "aryan-mishra", "bhoomika-agrawal", "chandrashakar-jaiswal",
+  "elga-binu", "gaurav-tiwari", "jay-malakar", "khushal-bhoi", "kriti-kumari-gupta",
+  "kumkum-pradhan", "kunal-yadav", "lalit-kumar", "lucky-jha", "manish-jha",
+  "manya-agrawal", "mukul-deshmukh", "niharika-sahu", "nimmi-kumari", "parinita-behra",
+  "pavneet-kaur", "pradeep-rathore", "pranjal-kumar-sinha", "pratham-panchal", "priya-kumari",
+  "priyanka-kumari", "priyanshu-dash", "rambha-shukla", "richa-rani", "ridhima-sharma",
+  "rinesh-mohanty", "rohani-kumari", "sakshi-agrawal", "sakshi-sinha", "sameer-patel",
+  "saurabh-sukhla", "shishir-santosh-mishra", "shnaya-thakur", "shristi-behra", "shristy-choudhary",
+  "shriti-ekka", "shruti-kharre", "shurti-mandol", "sunil-kumar-paital", "suraj-das",
+  "tusarika-singh", "vaishnavi-singh", "vanshika-gupta", "vedant-sharma", "yash-chaturvedi",
+  "yuvraj-agrawal", "yuvraj-singh",
+]);
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, "-");
+const P = (role: string) => (name: string, phone: string): [TeamMember, string] =>
+  [{ name, phone: ph(phone), photo: PHOTOS.has(slug(name)) ? `/images/team/${slug(name)}.jpg` : undefined }, role];
+const conv = P("Convener"), team = P("Co-Convener");
 
 export const DEPARTMENTS: Department[] = [
   { name: "Finance", people: [conv("Kshitij Chandrakar", "8959029244")] },
@@ -151,7 +168,7 @@ export const DEPARTMENTS: Department[] = [
     team("Tusarika Singh", "8797978792"), team("Bhupati Sinha", "799141191"), team("Rinesh Mohanty", "9907708949"), team("Sunil Kumar Paital", "7991050855"),
   ] },
   { name: "Discipline", people: [
-    conv("Manish Jha", "9993278810"), conv("Sneha Kumari", "9117803303"), P("Co-Convener")("Aryan Yadav", "7389269693"), team("Yuvraj Singh", "8319937677"),
+    conv("Manish Jha", "9993278810"), conv("Sneha Kumari", "9117803303"), team("Aryan Yadav", "7389269693"), team("Yuvraj Singh", "8319937677"),
   ] },
   { name: "Health & First Aid", people: [
     conv("Samriddhi Sahu", "7974963551"), team("Pranjal Kumar Sinha", "9301322809"),
@@ -362,7 +379,7 @@ export const DEPT_FLAVOR: Record<string, DeptFlavor> = {
   "Information, Publicity, Invitation & Session Management": { title: "Publicity ka Theka", caption: "Bulana humara kaam hai, aana tumhari zimmedari.", alt: "Fest mein nahi aaye? Humne bulaya toh tha.", hindi: ["पब्लिसिटी", "का ठेका"], icon: "megaphone", emoji: "📢" },
   "Design, Print & Media": { title: "Creative Dimaag", caption: "Poster se publicity tak, sab hum sambhalenge.", alt: "Tum idea do, aesthetic hum kar denge.", hindi: ["क्रिएटिव", "दिमाग"], icon: "palette", emoji: "🎨" },
   "Registration & Reception": { title: "Entry Gate ke Sultaan", caption: "Naam likhwao, entry pao, andar jao.", alt: "Naam batao, entry le jao.", hindi: ["एंट्री गेट", "के सुल्तान"], icon: "clipboard", emoji: "📝" },
-  "Accommodation": { title: "Room Ka Jugaad", caption: "Sone ki tension mat lo, room hum de denge.", alt: "Ghar nahi hai? Hostel hai na.", hindi: ["रूम का", "जुगाड़"], icon: "bed", emoji: "🛏️" },
+  "Accommodation": { title: "Neend Ka Intezaam", caption: "Sone ki tension mat lo, room hum de denge.", alt: "Ghar nahi hai? Hostel hai na.", hindi: ["नींद का", "इंतज़ाम"], icon: "bed", emoji: "🛏️" },
   "Stage, Light, Sound & Stall": { title: "Stage Tera Bhai Banayega", caption: "Light, mic, stage… sab chamkega.", alt: "Stage tera bhai banayega, spotlight bhi.", hindi: ["स्टेज तेरा भाई", "बनाएगा"], icon: "mic", emoji: "🎤" },
   "Catering": { title: "Khaana Department", caption: "Khaana kha ke jaana, bhookha mat jaana.", alt: "Event baad mein, pehle khaana.", hindi: ["खाना", "डिपार्टमेंट"], icon: "utensils", emoji: "🍕" },
   "Venue Preparation": { title: "Jagaah Hum Bana Denge", caption: "Khaali ground ko fest bana denge.", alt: "Ground mila tha, fest hum banayenge.", hindi: ["जगह हम", "बना देंगे"], icon: "hammer", emoji: "🏗️" },
