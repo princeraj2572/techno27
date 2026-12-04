@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod/v4";
-import { Eye, EyeOff, CheckCircle2 } from "lucide-react";
+import { Eye, EyeOff, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +27,7 @@ function LoginForm() {
   const registered = searchParams.get("registered") === "1";
   const [serverError, setServerError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [entering, setEntering] = useState(false); // signed in, waiting for the next page to load
 
   const {
     register,
@@ -45,6 +46,7 @@ function LoginForm() {
         setServerError(result.error);
         return;
       }
+      setEntering(true);
       const role = result.user.role;
       if (role === "DEV_ADMIN") router.push("/dev");
       else if (role === "MANAGEMENT_ADMIN") router.push("/admin");
@@ -102,8 +104,13 @@ function LoginForm() {
             </div>
           )}
 
-          <Button type="submit" className="w-full lg:h-14 lg:text-lg" disabled={loading === true}>
-            {loading ? "Signing in…" : "Enter the fest"}
+          <Button type="submit" className="w-full lg:h-14 lg:text-lg" disabled={loading === true || entering} aria-busy={loading === true || entering}>
+            {loading || entering ? (
+              <span className="inline-flex items-center gap-2">
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                {entering ? "Opening your dashboard…" : "Signing in…"}
+              </span>
+            ) : "Enter the fest"}
           </Button>
         </form>
 
