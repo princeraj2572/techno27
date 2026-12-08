@@ -8,7 +8,9 @@
 #   /var/www/techno27-uploads/                  user uploads, shared by every release
 #
 # The live site keeps running from `current` while the new release builds. Only a successful build
-# moves the link and reloads PM2 (one process at a time). A failed build changes nothing.
+# moves the link and reloads PM2 (one process at a time). A failed build changes nothing and its folder
+# is deleted. If the new release fails the health check, the previous one is put back automatically.
+# Releases older than 2 days are deleted, except the live one and the one before it (the rollback target).
 #
 # Usage:   bash /var/www/techno27/repo/deploy/deploy.sh            deploy latest main
 #          bash /var/www/techno27/repo/deploy/deploy.sh rollback   switch back to the previous release
@@ -16,7 +18,7 @@ set -euo pipefail
 
 BASE=/var/www/techno27
 UPLOADS=/var/www/techno27-uploads
-KEEP=3   # releases to keep on disk (current + 2 to roll back to)
+MAX_AGE_MIN=2880   # delete releases older than 2 days
 
 reload() {
   ln -sfn "$1" "$BASE/current"
@@ -24,7 +26,7 @@ reload() {
   pm2 save
   sleep 4
   curl -fsS -o /dev/null -w "Health check: HTTP %{http_code}\n" http://127.0.0.1:3000/ \
-    || { echo "App did not respond on :3000 — check: pm2 logs techno27"; exit 1; }
+    || { echo "App did not respond on :3000 — check: pm2 logs techno27"; return 1; }
 }
 
 if [[ "${1:-}" == "rollback" ]]; then
@@ -32,7 +34,7 @@ if [[ "${1:-}" == "rollback" ]]; then
   prev="$(ls -1dt "$BASE"/releases/*/ | sed 's:/$::' | grep -vx "$now" | head -1)"
   [[ -n "$prev" ]] || { echo "No previous release to roll back to"; exit 1; }
   echo "==> Rolling back to $(basename "$prev")"
-  reload "$prev"
+  reload "$prev" || exit 1
   exit 0
 fi
 
@@ -43,7 +45,9 @@ git -C "$BASE/repo" fetch --prune origin
 git -C "$BASE/repo" checkout -q main && git -C "$BASE/repo" reset -q --hard origin/main
 SHA="$(git -C "$BASE/repo" rev-parse --short origin/main)"
 REL="$BASE/releases/$(date +%Y%m%d-%H%M%S)-$SHA"
+PREV="$(readlink -f "$BASE/current" || true)"
 mkdir -p "$REL"
+trap 'echo "==> Failed; live site unchanged. Removing $(basename "$REL")"; rm -rf "$REL"' ERR
 git -C "$BASE/repo" archive origin/main | tar -x -C "$REL"
 
 # Shared secrets and uploads are links, so every release sees the same ones.
@@ -60,8 +64,15 @@ echo "==> Building"
 NODE_OPTIONS="--max-old-space-size=4096" npm run build
 
 echo "==> Switching to $SHA"
-reload "$REL"
+trap - ERR
+if ! reload "$REL"; then
+  echo "==> New release unhealthy, rolling back to $(basename "$PREV")"
+  reload "$PREV" || true
+  rm -rf "$REL"
+  exit 1
+fi
 
-echo "==> Pruning old releases (keeping $KEEP)"
-ls -1dt "$BASE"/releases/*/ | tail -n +$((KEEP + 1)) | xargs -r rm -rf
+echo "==> Pruning releases older than 2 days"
+prev="$(ls -1dt "$BASE"/releases/*/ | sed 's:/$::' | grep -vx "$REL" | head -1 || true)"
+find "$BASE/releases" -mindepth 1 -maxdepth 1 -type d -mmin +$MAX_AGE_MIN | grep -vxF -e "$REL" -e "${prev:-$REL}" | xargs -r rm -rf || true
 echo "Deployed $SHA"
