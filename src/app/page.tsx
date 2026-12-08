@@ -4,6 +4,7 @@ import { ArrowRight, IndianRupee, LayoutGrid, Medal, Ticket } from "lucide-react
 import { PUBLIC_EVENTS } from "@/features/events/data/public-events";
 import { ALL_EVENTS } from "@/features/events/data/all-events";
 import { SCHEDULE } from "@/data/schedule";
+import { DeparturesBoard } from "@/components/events/departures-board";
 // import { RevealPopup } from "@/components/indie/reveal-popup";
 import { EVENT_MEDIA, GALLERY, JUNOON_NIGHTS, TESTIMONIALS, TOTAL_PRIZE_LABEL } from "@/data/dummy";
 import { CULTURES } from "@/components/indie/culture-art";
@@ -30,7 +31,6 @@ const NOTES = [
 
 // Competitions you can register for inside a fest event (0 = it is a single event).
 const competitionsOf = (slug: string) => seedEvents.filter((x) => x.mainEvent === slug && x.slug !== slug).length;
-const time12 = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
 // The posters (Crystal Jubilee, Coming soon, We are ready) read badly when small, so the strip shows live photos only.
 const FLASHBACK = GALLERY.filter((g) => g.image && g.tag !== "Fest" && g.caption !== "We are ready" && g.caption !== "Convenors sign off");
@@ -85,7 +85,6 @@ export default function HomePage() {
     { to: categories, label: "Categories" },
     { text: TOTAL_PRIZE_LABEL, label: "Prize pool" },
   ];
-  const nextUp = SCHEDULE[0].items.slice(0, 4);
 
   return (
     <PageShell>
@@ -297,27 +296,7 @@ export default function HomePage() {
             </div>
             <BlockButton href="/schedule" tone="cream">Full schedule →</BlockButton>
           </div>
-          {/* same look as the /schedule board: tricolour, split-flap times */}
-          <div className="overflow-hidden rounded-lg border-4 border-black bg-[#fffaf0] shadow-[6px_6px_0_0_#000]">
-            <p className="flex items-center justify-between bg-[#138808] px-4 py-2 text-white">
-              <span className="text-xs font-bold uppercase tracking-[0.3em]">Departures · {SCHEDULE[0].label}</span>
-              <span className={`text-lg ${display.className}`}>{SCHEDULE[0].date}</span>
-            </p>
-            <ul>
-              {nextUp.map((r) => (
-                <li key={r.time + r.title} className="grid grid-cols-[96px_1fr] items-center gap-x-3 border-t border-[#138808]/20 px-4 py-3 sm:grid-cols-[110px_1fr_auto]">
-                  <span className="flex gap-0.5 font-mono text-lg font-bold" aria-label={time12(r.time)}>
-                    {r.time.split("").map((c, i) => <span key={i} aria-hidden className="rounded-sm bg-[#0b2a6b] px-[3px] leading-tight text-white">{c}</span>)}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-lg font-bold uppercase leading-tight tracking-wide text-[#c45500]">{r.title}</span>
-                    <span className="mt-0.5 block text-sm font-semibold text-[#0b2a6b]/75 sm:hidden">{r.venue}</span>
-                  </span>
-                  <span className="hidden border border-[#138808]/30 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-[#0b2a6b] sm:block">{r.venue}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <DeparturesBoard days={SCHEDULE} theme="tricolourFlap" />
         </Band></Reveal>
 
         <Reveal><Band tone="pink" halftone>
