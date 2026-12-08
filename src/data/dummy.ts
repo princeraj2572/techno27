@@ -100,7 +100,7 @@ const PHOTOS = new Set([
   "aaditya-soni", "anirudh-gautam", "anisha-sudhir-vikhar", "ankit-sahu", "ankita-verma",
   "ansh-arpan-bagh", "arjun-tiwari", "aryan-mishra", "bhoomika-agrawal", "chandrashakar-jaiswal",
   "elga-binu", "gaurav-tiwari", "jay-malakar", "khushal-bhoi", "kriti-kumari-gupta",
-  "kumkum-pradhan", "kunal-yadav", "lalit-kumar", "lucky-jha", "manish-jha",
+  "kshitij-chandrakar", "kumkum-pradhan", "kunal-yadav", "lalit-kumar", "lucky-jha", "manish-jha",
   "manya-agrawal", "mukul-deshmukh", "niharika-sahu", "nimmi-kumari", "parinita-behra",
   "pavneet-kaur", "pradeep-rathore", "pranjal-kumar-sinha", "pratham-panchal", "priya-kumari",
   "priyanka-kumari", "priyanshu-dash", "rambha-shukla", "richa-rani", "ridhima-sharma",

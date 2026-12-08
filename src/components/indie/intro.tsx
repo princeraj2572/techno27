@@ -164,11 +164,6 @@ function draw(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, dt
     streak(ctx, x, ty + h * 0.02, w * 0.45, 0.85 * a);
   }
 
-  // thin progress line along the bottom
-  const pa = 1 - clamp01((t - T.fade) / 0.6);
-  ctx.fillStyle = `rgba(${GOLD},${0.2 * pa})`; ctx.fillRect(w * 0.05, h - 20, w * 0.9, 1);
-  ctx.fillStyle = `rgba(255,225,160,${0.8 * pa})`; ctx.fillRect(w * 0.05, h - 21, w * 0.9 * clamp01(t / T.fade), 3);
-
   ctx.globalCompositeOperation = "source-over";
   // retro film damage: a few dust specks most frames, the odd vertical scratch
   if (Math.random() < 0.35) for (let i = 0; i < 3; i++) {
