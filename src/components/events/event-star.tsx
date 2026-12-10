@@ -23,7 +23,7 @@ export const STAR_LINES: Record<string, { hero: string; join: string }> = {
   codigo: { hero: "Bug? Mere code mein? Kabhi nahi.", join: "Compile ho jaye toh milna." },
   kalakriti: { hero: "Yeh abstract hai, tum nahi samjhoge.", join: "Brush utha, drama bana." },
   masterchef: { hero: "Namak kam? Himmat kaise hui?", join: "Tadka laga, ya kitchen chhod." },
-  "riwayat-fashion-show": { hero: "Ramp mera, nazar tumhari.", join: "Walk karna aata hai? Dikhao." },
+  "riwayat-fashion-show": { hero: "Lehenga bhaari, attitude usse bhi.", join: "Ramp pe aa, warna audience mein baith." },
   roadies: { hero: "Keechad? Yeh toh makeup hai.", join: "Trail pe milte hain, darpok." },
   robovation: { hero: "Mera bot, tera game over.", join: "Bot bana, ya bot ban ja." },
   techlab: { hero: "Dhuan nikla? Matlab chal raha hai.", join: "Solder kar, ya sorry bol." },
