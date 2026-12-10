@@ -242,3 +242,8 @@ body:has([data-rail]) .mnav-dash { display: none; }
   html, body, [data-rail] { background: #fff !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-shadow: none !important; }
 }
+
+/* Schedule page train (components/events/train-strip.tsx): enters fully from the left, leaves fully to the right. */
+@keyframes train-run { from { transform: translateX(-100%); } to { transform: translateX(100vw); } }
+.train-run { animation: train-run 16s linear infinite; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .train-run { animation: none; transform: translateX(calc(50vw - 50%)); } }

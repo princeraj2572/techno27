@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { seedEvents } from "@/features/events/data/seed-events";
-import { ArrowRight, IndianRupee, LayoutGrid, Medal, Ticket } from "lucide-react";
+import { IndianRupee, LayoutGrid, Medal, Ticket } from "lucide-react";
 import { PUBLIC_EVENTS } from "@/features/events/data/public-events";
 import { ALL_EVENTS } from "@/features/events/data/all-events";
 import { SCHEDULE } from "@/data/schedule";
-import { DeparturesBoard } from "@/components/events/departures-board";
 // import { RevealPopup } from "@/components/indie/reveal-popup";
 import { EVENT_MEDIA, GALLERY, JUNOON_NIGHTS, TESTIMONIALS, TOTAL_PRIZE_LABEL } from "@/data/dummy";
 import { CULTURES } from "@/components/indie/culture-art";
@@ -72,6 +71,8 @@ function ActColumn({ count, dir }: { count: number; dir: "up" | "down" }) {
     </div>
   );
 }
+
+const time12 = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
 export default function HomePage() {
   // Counts come from the real event list; the prize total is the organisers' announced figure (dummy.ts).
@@ -296,7 +297,18 @@ export default function HomePage() {
             </div>
             <BlockButton href="/schedule" tone="cream">Full schedule →</BlockButton>
           </div>
-          <DeparturesBoard days={SCHEDULE} theme="tricolourFlap" />
+          {/* the original home board: the first departures of day 1 (12-hour times, official schedule) */}
+          <div className="rounded-lg border-4 border-black bg-[#161616] shadow-[6px_6px_0_0_#000] overflow-hidden">
+            <ul className="divide-y divide-white/10">
+              {SCHEDULE[0].items.slice(0, 4).map((r) => (
+                <li key={r.time + r.title} className="grid grid-cols-[84px_1fr] sm:grid-cols-[96px_1fr_auto] items-center gap-x-3 gap-y-1 px-4 py-3">
+                  <span className="whitespace-nowrap text-base sm:text-lg font-bold text-[#ffb000] tabular-nums">{time12(r.time)}</span>
+                  <span className="text-base sm:text-lg font-bold uppercase leading-tight tracking-wide text-white">{r.title}</span>
+                  <span className="col-start-2 sm:col-start-auto justify-self-start sm:justify-self-end border border-white/30 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-white/80">{r.venue}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </Band></Reveal>
 
         <Reveal><Band tone="pink" halftone>
@@ -329,62 +341,17 @@ export default function HomePage() {
           </div>
         </Band></Reveal>
 
-        {/* Ready to compete: a boarding pass for Techno Junction */}
-        <section className="relative overflow-hidden bg-[#f5edd8] px-4 py-16 text-[#1a0505] sm:px-12 sm:py-24">
-          <div aria-hidden className="absolute inset-0 opacity-[0.08]" style={patternStyle("diamonds", "#7a1c1c")} />
-          <div className="relative mx-auto max-w-5xl">
-            <p className="text-center text-sm font-bold uppercase tracking-[0.35em] text-[#a1001a]">16–18 Feb 2027 &middot; O.P. Jindal University, Raigarh</p>
-            <h2 className={`mt-3 text-center text-[clamp(44px,8vw,110px)] uppercase leading-[0.9] ${display.className}`}>
-              Ready to <span className="text-transparent" style={{ WebkitTextStroke: "2px #a1001a" }}>compete?</span>
-            </h2>
-
-            <div className="mt-10 grid -rotate-1 border-4 border-black bg-[#fde9bd] shadow-[8px_8px_0_0_#000] transition-transform hover:rotate-0 md:grid-cols-[1fr_auto]">
-              <div className="p-6 sm:p-8">
-                <div className="flex items-center justify-between gap-3 border-b-2 border-dashed border-black/40 pb-3">
-                  <span className="text-xs font-bold uppercase tracking-[0.3em]">Boarding pass</span>
-                  <span className="text-xs font-bold uppercase tracking-[0.3em] text-[#a1001a]">TRX&apos;27</span>
-                </div>
-                <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-black/60">From</p>
-                    <p className={`text-2xl leading-none sm:text-4xl ${display.className}`}>You</p>
-                  </div>
-                  <ArrowRight className="h-8 w-8 text-[#a1001a]" aria-hidden />
-                  <div className="text-right">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-black/60">To</p>
-                    <p className={`text-2xl leading-none sm:text-4xl ${display.className}`}>Techno Jn.</p>
-                  </div>
-                </div>
-                <dl className="mt-6 grid grid-cols-3 gap-3 border-t-2 border-dashed border-black/40 pt-4">
-                  {[
-                    ["Events", String(PUBLIC_EVENTS.length)],
-                    ["Competitions", String(totalSub)],
-                    ["Categories", String(categories)],
-                  ].map(([k, v]) => (
-                    <div key={k}>
-                      <dt className="text-[10px] font-bold uppercase tracking-[0.25em] text-black/60">{k}</dt>
-                      <dd className={`text-2xl sm:text-3xl ${blockHindi.className}`}>{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <p className="mt-5 text-lg leading-snug">
-                  <strong>OPJU students</strong> get in free with their college email. <strong>Everyone else</strong> gets a unique TRX27 ID.
-                </p>
-              </div>
-
-              {/* tear-off stub */}
-              <div className="relative flex flex-col items-center justify-center gap-4 border-t-4 border-dashed border-black bg-[#a1001a] p-6 text-[#f5edd8] md:w-64 md:border-l-4 md:border-t-0">
-                <span aria-hidden className="absolute -left-4 -top-4 hidden h-8 w-8 rounded-full border-4 border-black bg-[#f5edd8] md:block" />
-                <span aria-hidden className="absolute -bottom-4 -left-4 hidden h-8 w-8 rounded-full border-4 border-black bg-[#f5edd8] md:block" />
-                <Ticket className="h-10 w-10 text-[#f5c928]" aria-hidden />
-                <Link href="/auth/signup" className="w-full border-2 border-black bg-[#f5c928] px-5 py-3 text-center text-lg font-bold uppercase tracking-widest text-black shadow-[4px_4px_0_0_#000] transition hover:-translate-y-0.5">
-                  Register now
-                </Link>
-                <Link href="/events" className="text-sm font-bold uppercase tracking-[0.25em] underline-offset-4 hover:underline">
-                  Browse events →
-                </Link>
-              </div>
-            </div>
+        {/* Ready to compete (Oct design): cream oval on crimson with a spinning record */}
+        <section className="relative grid md:grid-cols-5 overflow-hidden bg-[#a1001a]">
+          <div className="md:col-span-3 bg-[#f5edd8] text-[#1a0505] px-8 sm:px-14 py-16 md:rounded-r-[50%] md:pr-28 relative z-10">
+            <h2 className={`text-4xl sm:text-6xl text-[#7a1c1c] leading-[0.95] ${serif.className}`}>Ready<br />to compete?</h2>
+            <p className="text-xl leading-snug mt-4 max-w-md">
+              Register with your OPJU email to get free entry. External participants get a unique TRX27 ID.
+            </p>
+            <div className="mt-7"><BlockButton href="/auth/signup">Create your account</BlockButton></div>
+          </div>
+          <div className="md:col-span-2 indie-mandala relative flex items-center justify-center py-12 md:border-l-4 md:border-dashed md:border-[#f5c928]">
+            <Vinyl className="w-48 h-48 sm:w-56 sm:h-56 drop-shadow-[6px_6px_0_rgba(0,0,0,0.4)]" />
           </div>
         </section>
 

@@ -1,22 +1,33 @@
 import { SCHEDULE } from "@/data/schedule";
-import { DeparturesBoard } from "@/components/events/departures-board";
-import { PageShell, body, serif } from "@/components/indie";
+import { OriginalDeparturesBoard } from "@/components/events/departures-board-original";
+import { TrainStrip } from "@/components/events/train-strip";
+import { Band, PageShell, TicketCta, serif } from "@/components/indie";
 
 export const metadata = { title: "Schedule | Techno-aiMBiAtion 2027" };
 
+// The original schedule design (dark departures board, train strip) on the home Schedule section's crimson band, with the official timetable.
 export default function SchedulePage() {
   return (
     <PageShell>
-      {/* the whole page on the home hero's mustard, in its ink / orange / teal */}
-      <section className={`bg-[#f2b31c] ${body.className}`}>
-        <div className="mx-auto max-w-5xl px-4 pb-16 pt-12 sm:px-6">
-          <h1 className={`text-5xl leading-[0.95] text-[#1c1812] sm:text-7xl ${serif.className}`} style={{ textShadow: "3px 3px 0 #ef5a1c" }}>
-            Schedule
-          </h1>
-          <p className="mb-10 mt-3 text-2xl font-bold uppercase text-[#0e5b57] sm:text-3xl">All lines · All stations</p>
-          <DeparturesBoard days={SCHEDULE} theme="tricolourFlap" />
-        </div>
-      </section>
+      <Band tone="crimson" mandala className="!pt-12">
+        <h1
+          className={`text-5xl sm:text-7xl leading-[0.95] text-[#ffd60a] ${serif.className}`}
+          style={{ textShadow: "3px 3px 0 #c2410c" }}
+        >
+          Schedule
+        </h1>
+        <p className="mt-3 mb-10 text-2xl sm:text-3xl font-bold uppercase text-white">All lines · All stations</p>
+        <OriginalDeparturesBoard days={SCHEDULE} />
+      </Band>
+
+      <TrainStrip />
+
+      <TicketCta
+        title="Plan your fest"
+        text="Register now, pick your events and build your team."
+        href="/auth/signup"
+        label="Register now"
+      />
     </PageShell>
   );
 }
