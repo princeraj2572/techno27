@@ -9,7 +9,7 @@ import { Event } from "@/features/events/event.model";
 
 const ACCOUNTS = [
   {
-    email: "devadmin@techno27.com",
+    email: "dev@trx.event",
     password: "Dev@12345",
     fullName: "Dev Admin",
     role: "DEV_ADMIN",
