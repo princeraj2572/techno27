@@ -117,8 +117,10 @@ async function ensureFestManager(eventId: string, performerId: unknown): Promise
   }
 
   const base = fest.replace(/[^a-z0-9-]/gi, "").toLowerCase().slice(0, 40) || "event";
-  let email = `em-${base}@techno27.internal`;
-  if (await User.exists({ email })) email = `em-${base}-${randomBytes(2).toString("hex")}@techno27.internal`;
+  // short login: first word of the event slug, e.g. techlab@trx.event
+  const short = base.split("-")[0] || "event";
+  let email = `${short}@trx.event`;
+  if (await User.exists({ email })) email = `${short}-${randomBytes(2).toString("hex")}@trx.event`;
   // shortcut: stored in plain text like every account here; move to hashing with the rest of auth
   const password = randomBytes(6).toString("base64url");
 
