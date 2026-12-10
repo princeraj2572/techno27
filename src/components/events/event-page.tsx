@@ -46,7 +46,7 @@ export async function EventPage({ event }: { event: EventData }) {
       {/* Hero — themed to the event's culture */}
       <section className="relative overflow-hidden" style={{ background: `linear-gradient(160deg, ${t.bg} 0%, ${t.bg2} 100%)`, color: t.ink }}>
         <div aria-hidden className="absolute inset-0 opacity-30" style={pattern} />
-        {hasStar(event.slug) ? <HeroStar slug={event.slug} /> : tadka && <SideCast right={tadka.cast} />}
+        {!hasStar(event.slug) && tadka && <SideCast right={tadka.cast} />}
         <p aria-hidden className="pointer-events-none absolute -bottom-8 -left-4 select-none whitespace-nowrap text-[9rem] sm:text-[13rem] font-extrabold uppercase leading-none opacity-[0.08]">
           {culture?.state ?? event.category}
         </p>
@@ -111,6 +111,7 @@ export async function EventPage({ event }: { event: EventData }) {
           <div className="group relative order-first mx-auto w-72 max-w-full md:order-none lg:w-96">
             <Stamp slug={event.slug} name={event.name} category={event.category} number={index + 1} image={media.image} prize={event.prize} />
             <Postmark lines={false} className="pointer-events-none absolute -left-9 -top-9 z-10 h-24 w-24 -rotate-12 opacity-70 mix-blend-multiply" />
+            {hasStar(event.slug) && <HeroStar slug={event.slug} ink={t.ink} />}
           </div>
         </div>
       </section>
@@ -200,7 +201,7 @@ export async function EventPage({ event }: { event: EventData }) {
         <div aria-hidden className="absolute inset-0 opacity-20" style={patternStyle(t.pattern, "#ffffff")} />
         <div className="relative mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
           <div className="mx-auto flex max-w-3xl flex-col items-center gap-2 sm:flex-row sm:items-end sm:gap-6">
-          {hasStar(event.slug) && <JoinStar slug={event.slug} line={tadka?.line} ink={t.ink} />}
+          {hasStar(event.slug) && <JoinStar slug={event.slug} ink={t.ink} />}
           <div className="w-full flex-1 p-5 text-center sm:mb-6 sm:p-8" style={{ background: t.card, color: t.cardInk, border: "2px solid #000", boxShadow: "6px 6px 0 #000" }}>
             <p className="text-xs font-bold uppercase tracking-[0.3em] opacity-60">Admit one · {culture?.state}</p>
             <h2 className={`mt-2 text-4xl sm:text-5xl ${serif.className}`}>Join {event.name}</h2>
