@@ -14,13 +14,11 @@ function Letters({ text, offset = 0 }: { text: string; offset?: number }) {
       {[...text].map((ch, i) => {
         const k = (i + offset) % ROT.length;
         return (
-          <span
-            key={i}
-            aria-hidden
-            className="inline-block"
-            style={{ transform: `translateY(${DY[k]}px) rotate(${ROT[k]}deg) scale(${SCALE[k]})` }}
-          >
-            {ch}
+          // outer span animates in (Reveal variant "cutout"); inner span keeps the fixed cut-out tilt
+          <span key={i} aria-hidden className="cut-letter inline-block" style={{ ["--k" as string]: i }}>
+            <span className="inline-block" style={{ transform: `translateY(${DY[k]}px) rotate(${ROT[k]}deg) scale(${SCALE[k]})` }}>
+              {ch}
+            </span>
           </span>
         );
       })}
@@ -49,7 +47,7 @@ export function CutoutTitle({
       </span>
       {hindi && (
         // Devanagari letters join into clusters, so the word is kept whole (only tilted), not split per letter.
-        <span aria-hidden className="-rotate-3 pb-1 text-[2.9rem] leading-[1.2] sm:text-[4.4rem]">{hindi}</span>
+        <span aria-hidden className="cut-hindi -rotate-3 pb-1 text-[2.9rem] leading-[1.2] sm:text-[4.4rem]" style={{ ["--n" as string]: latin.length }}>{hindi}</span>
       )}
     </h2>
   );

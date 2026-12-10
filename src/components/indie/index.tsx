@@ -369,7 +369,7 @@ export function BlockButton({ href, children, tone = "black" }: { href: string; 
     mustard: "bg-[#f5c928] text-black border-2 border-black shadow-[4px_4px_0_0_#000] hover:-translate-y-0.5",
   };
   return (
-    <Link href={href} className={`inline-block px-8 py-3 text-lg font-bold uppercase tracking-widest transition ${tones[tone]}`}>
+    <Link href={href} className={`press inline-block px-8 py-3 text-lg font-bold uppercase tracking-widest transition ${tones[tone]}`}>
       {children}
     </Link>
   );

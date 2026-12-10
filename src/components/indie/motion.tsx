@@ -7,15 +7,22 @@ function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-// Fades + slides its children in when they scroll into view.
-// Server HTML is fully visible; the effect only arms the animation after hydration.
-export function Reveal({ children, delay = 0, className = "" }: { children: ReactNode; delay?: number; className?: string }) {
+// Reveals its children when they scroll into view. Variants (CSS in globals.css, timings from motion-tokens):
+//   rise    fade + slide up (default)        stamp  lands like a rubber stamp (1.3x -> 1, slight rotate)
+//   mask    clip-path wipe, for images        stagger children rise one after another, STAGGER_MS apart
+//   cutout  for a CutoutTitle: letters drop in one by one, the Hindi word HINDI_DELAY_MS later
+// Server HTML is fully visible; the effect only arms the animation after hydration (and never with reduced motion).
+export type RevealVariant = "rise" | "stamp" | "mask" | "stagger" | "cutout";
+
+export function Reveal({ children, delay = 0, className = "", variant = "rise" }: { children: ReactNode; delay?: number; className?: string; variant?: RevealVariant }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = ref.current;
     if (!el || prefersReducedMotion()) return;
     el.style.transitionDelay = `${delay}ms`;
+    if (variant === "stagger") [...el.children].forEach((c, i) => (c as HTMLElement).style.setProperty("--i", String(i)));
+    el.dataset.v = variant;
     el.classList.add("reveal");
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -28,7 +35,7 @@ export function Reveal({ children, delay = 0, className = "" }: { children: Reac
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [delay]);
+  }, [delay, variant]);
 
   return <div ref={ref} className={className}>{children}</div>;
 }
