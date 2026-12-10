@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SideCast } from "@/components/home/side-cast";
+import { EVENT_TADKA } from "./event-tadka";
 import { ArrowLeft, ArrowRight, CalendarDays, Clock, MapPin, Trophy, Users, Wallet } from "lucide-react";
 import { getEventRegistrationCountsAction } from "@/features/events/event-actions";
 import { ALL_EVENTS } from "@/features/events/data/all-events";
@@ -19,6 +21,7 @@ export async function EventPage({ event }: { event: EventData }) {
   const t = event.theme;
   const culture = CULTURES[event.slug];
   const pattern = patternStyle(t.pattern, t.patternColor);
+  const tadka = EVENT_TADKA[event.slug];
   const counts = await getEventRegistrationCountsAction(event.slug);
   const coordinators = [event.contact, ...(event.moreContacts ?? [])];
 
@@ -39,6 +42,7 @@ export async function EventPage({ event }: { event: EventData }) {
       {/* Hero — themed to the event's culture */}
       <section className="relative overflow-hidden" style={{ background: `linear-gradient(160deg, ${t.bg} 0%, ${t.bg2} 100%)`, color: t.ink }}>
         <div aria-hidden className="absolute inset-0 opacity-30" style={pattern} />
+        {tadka && <SideCast right={tadka.cast} />}
         <p aria-hidden className="pointer-events-none absolute -bottom-8 -left-4 select-none whitespace-nowrap text-[9rem] sm:text-[13rem] font-extrabold uppercase leading-none opacity-[0.08]">
           {culture?.state ?? event.category}
         </p>
@@ -63,10 +67,18 @@ export async function EventPage({ event }: { event: EventData }) {
                 <p className={`text-2xl uppercase tracking-[0.18em] ${serif.className}`}>{culture?.state}</p>
                 <p className="text-[11px] font-bold uppercase tracking-[0.4em]" style={{ color: t.soft }}>Bharat · {culture?.landmark}</p>
               </div>
+              {tadka && (
+                <span className="ml-1 -rotate-6 border-[3px] border-double px-2.5 py-1 text-sm font-extrabold uppercase tracking-wider" style={{ borderColor: t.ink, color: t.ink }}>{tadka.greeting}</span>
+              )}
             </div>
 
             <h1 className="text-5xl font-extrabold uppercase leading-[0.9] tracking-tight sm:text-8xl break-words">{event.name}</h1>
             <p className="text-xl font-semibold sm:text-3xl" style={{ color: t.soft }}>{event.tagline}</p>
+            {tadka && (
+              <p className="w-fit -rotate-1 border-2 border-black px-3 py-1.5 text-base font-extrabold uppercase tracking-wide shadow-[3px_3px_0_0_#000] sm:text-lg" style={{ background: t.accent, color: t.accentInk }}>
+                “{tadka.line}”
+              </p>
+            )}
 
             <p className="flex flex-wrap gap-x-5 gap-y-1 text-base font-semibold sm:text-lg">
               <span className="flex items-center gap-1.5"><CalendarDays className="h-5 w-5" />{event.date}</span>
@@ -98,6 +110,8 @@ export async function EventPage({ event }: { event: EventData }) {
           </div>
         </div>
       </section>
+      {/* truck-art seam under the hero */}
+      <div aria-hidden className="h-9 border-y-2 border-black sm:h-11" style={{ backgroundImage: "url(/images/home/truck-border.webp)", backgroundSize: "auto 100%", backgroundRepeat: "repeat-x" }} />
 
       {/* Motif strip */}
       <Marquee
