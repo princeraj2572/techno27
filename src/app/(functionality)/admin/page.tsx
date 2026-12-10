@@ -93,7 +93,7 @@ export default async function AdminDashboardPage() {
         {fests.length === 0 ? (
           <p className="rounded-2xl border-[3px] border-dashed border-[#1c1812]/40 bg-[#f6efdf] px-4 py-4 text-sm text-[#1c1812]/75">No events yet. The developer team loads them.</p>
         ) : (
-          <FestBoard fests={fests} readOnly eventHref={(id) => `/admin/events/${id}`} />
+          <FestBoard fests={fests} readOnly eventBase="/admin/events" />
         )}
         <p className="mt-2 text-xs text-[#1c1812]/65">Registration is opened and closed by the developer team.</p>
       </section>

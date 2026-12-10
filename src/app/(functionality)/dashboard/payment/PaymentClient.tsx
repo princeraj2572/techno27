@@ -333,7 +333,8 @@ export function PaymentGuide({ userEmail }: { userEmail: string }) {
                   ))}
                 </div>
                 <ul className="space-y-1.5 text-base leading-snug">
-                  <li className="flex gap-2"><span className="font-bold text-[#7a1c1c]">•</span> Only team leaders pay the registration fee.</li>
+                  <li className="flex gap-2"><span className="font-bold text-[#7a1c1c]">•</span> Only outside participants pay. OPJU students (@opju.ac.in) register free.</li>
+                  <li className="flex gap-2"><span className="font-bold text-[#7a1c1c]">•</span> Every outside participant in a team pays for that team, leader or member.</li>
                   <li className="flex gap-2"><span className="font-bold text-[#7a1c1c]">•</span> Events with team size of 1 count as individual.</li>
                   <li className="flex gap-2"><span className="font-bold text-[#7a1c1c]">•</span> ₹499 is the maximum cap across all events.</li>
                 </ul>

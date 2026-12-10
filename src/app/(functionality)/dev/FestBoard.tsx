@@ -41,7 +41,7 @@ function nextMove(status: string): { label: string; to: IEvent["status"] } | nul
 }
 
 // `readOnly`: no open/close buttons (management can see status but only developers change it).
-export default function FestBoard({ fests, readOnly = false, eventHref = (id: string) => `/dev/events/${id}` }: { fests: FestRow[]; readOnly?: boolean; eventHref?: (id: string) => string }) {
+export default function FestBoard({ fests, readOnly = false, eventBase = "/dev/events" }: { fests: FestRow[]; readOnly?: boolean; eventBase?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const most = Math.max(1, ...fests.map((f) => f.registered));
@@ -100,7 +100,7 @@ export default function FestBoard({ fests, readOnly = false, eventHref = (id: st
                 <ul className="border-t-2 border-dashed border-[#1c1812]/15 bg-[#f6efdf] px-4 py-2">
                   {f.events.map((e) => (
                     <li key={e.id} className="flex items-center gap-3 py-1.5 text-sm">
-                      <Link href={eventHref(e.id)} className="min-w-0 flex-1 truncate font-semibold text-[#0f6b63] hover:underline">{e.name}</Link>
+                      <Link href={`${eventBase}/${e.id}`} className="min-w-0 flex-1 truncate font-semibold text-[#0f6b63] hover:underline">{e.name}</Link>
                       <span className="text-xs font-bold uppercase text-[#1c1812]/65">{(statusDef(e.status)?.title ?? e.status).toLowerCase()}</span>
                       <span className="w-28 text-right text-xs tabular-nums text-[#1c1812]/75">{e.registered} team{e.registered === 1 ? "" : "s"}{e.max ? ` · ${e.max} places` : ""}</span>
                     </li>
