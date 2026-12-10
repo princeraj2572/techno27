@@ -288,3 +288,35 @@ body:has([data-rail]) .mnav-dash { display: none; }
   .reveal[data-v], .reveal[data-v] > *, .reveal[data-v] .cut-letter, .reveal[data-v] .cut-hindi { opacity: 1 !important; transform: none !important; clip-path: none !important; transition: none !important; }
   .press:active { transform: none; }
 }
+
+/* ── Hero photos (components/home/hero-photos.tsx) ── */
+.hp-photo { transition: translate var(--m-slow) var(--m-out); }
+@media (min-width: 768px) {
+  .hp-photo { translate: calc(var(--px, 0px) * var(--depth, 1)) calc(var(--py, 0px) * var(--depth, 1)); }
+  @media (prefers-reduced-motion: no-preference) {
+    .hp-from-left { animation: hp-in-left var(--m-slow) var(--m-out) both; animation-delay: calc(600ms + var(--i, 0) * 120ms); }
+    .hp-from-right { animation: hp-in-right var(--m-slow) var(--m-out) both; animation-delay: calc(600ms + var(--i, 0) * 120ms); }
+  }
+}
+@keyframes hp-in-left { from { opacity: 0; transform: translateX(-140px); } to { opacity: 1; transform: none; } }
+@keyframes hp-in-right { from { opacity: 0; transform: translateX(140px); } to { opacity: 1; transform: none; } }
+@supports (animation-timeline: view()) {
+  @media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) {
+    .hp-photo { animation: sd-drift-slow linear both; animation-timeline: view(); }
+  }
+}
+
+/* Dramatic TV-serial zoom: three quick push-ins (dhin! dhin! dhin!), once, then still */
+@media (prefers-reduced-motion: no-preference) {
+  .serial-zoom { animation: serial-zoom 1.6s var(--m-out) 1.4s both; }
+}
+@keyframes serial-zoom {
+  0% { opacity: 0; transform: scale(.4); }
+  14% { opacity: 1; transform: scale(1); }
+  30% { transform: scale(1.18) rotate(-3deg); }
+  46% { transform: scale(1.08); }
+  62% { transform: scale(1.34) rotate(3deg); }
+  78% { transform: scale(1.12); }
+  90% { transform: scale(1.5) rotate(-2deg); }
+  100% { transform: scale(1); }
+}
