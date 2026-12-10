@@ -1,46 +1,41 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { updateEventStatusAction } from "@/features/events/event-actions";
-import { notify, reason } from "@/lib/notify";
+import type { IEvent } from "@/features/events/event.model";
+import { ALL_STATUSES, statusDef } from "@/features/events/status-ui";
+import { notify } from "@/lib/notify";
+import StatusPasswordDialog from "./StatusPasswordDialog";
 
-interface Props {
-  eventId: string;
-  currentStatus: string;
-}
-
-export default function QuickStatusToggle({ eventId, currentStatus }: Props) {
+// Per-event status picker on the dev events list: any status, applied only after the dev admin's password.
+export default function QuickStatusToggle({ eventId, eventName, currentStatus }: { eventId: string; eventName: string; currentStatus: string }) {
+  const router = useRouter();
   const [status, setStatus] = useState(currentStatus);
-  const [loading, setLoading] = useState(false);
-
-  const isOpen = status === "REGISTRATION_OPEN";
-
-  const toggle = async () => {
-    const next = isOpen ? "REGISTRATION_CLOSED" : "REGISTRATION_OPEN";
-    setLoading(true);
-    try {
-      await updateEventStatusAction(eventId, next as import("@/features/events/event.model").IEvent["status"]);
-      setStatus(next);
-      notify.success(next === "REGISTRATION_OPEN" ? "Registration opened" : "Registration closed");
-    } catch (e) {
-      notify.error("Couldn't change registration", reason(e, "Try again."));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (["COMPLETED", "CANCELLED", "EVENT_LIVE"].includes(status)) return null;
+  const [pending, setPending] = useState<string | null>(null);
+  const cur = statusDef(status);
 
   return (
-    <button
-      onClick={(e) => { e.preventDefault(); toggle(); }}
-      disabled={loading}
-      className={`text-[10px] font-semibold px-2 py-1 rounded-lg border transition-colors disabled:opacity-50 shrink-0 ${
-        isOpen
-          ? "bg-[#d9efe9] text-[#0f6b63] border-[#0f6b63]/40 hover:bg-[#d9efe9]"
-          : "bg-[#f6efdf] text-[#1c1812]/65 border-[#1c1812]/20 hover:bg-[#f6efdf] hover:text-[#0f6b63] hover:border-[#1c1812]/30"
-      }`}
-    >
-      {loading ? "..." : isOpen ? "Close reg." : "Open reg."}
-    </button>
+    <>
+      <label className="sr-only" htmlFor={`st-${eventId}`}>Status of {eventName}</label>
+      <select
+        id={`st-${eventId}`}
+        value={status}
+        onChange={(e) => setPending(e.target.value)}
+        className="shrink-0 cursor-pointer rounded-lg border-2 border-[#1c1812] px-2 py-1 text-xs font-bold"
+        style={{ background: cur?.fill ?? "#f6efdf", color: cur?.ink ?? "#1c1812" }}
+      >
+        {ALL_STATUSES.map((d) => <option key={d.status} value={d.status} style={{ background: "#fff", color: "#1c1812" }}>{d.title}</option>)}
+      </select>
+      <StatusPasswordDialog
+        eventName={eventName} from={status} to={pending} onClose={() => setPending(null)}
+        onConfirm={async (password) => {
+          const next = pending!;
+          await updateEventStatusAction(eventId, next as IEvent["status"], password);
+          setStatus(next);
+          notify.success("Status changed", `${eventName} is now ${(statusDef(next)?.title ?? next).toLowerCase()}.`);
+          router.refresh();
+        }}
+      />
+    </>
   );
 }

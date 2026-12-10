@@ -127,7 +127,7 @@ export default async function DevEventsPage({ searchParams }: { searchParams: Pr
                     </p>
                   </div>
                   <span className={`text-xs font-medium shrink-0 ${label.color}`}>{label.text}</span>
-                  <QuickStatusToggle eventId={event._id} currentStatus={event.status} />
+                  <QuickStatusToggle eventId={event._id} eventName={event.name} currentStatus={event.status} />
                   <Link href={`/dev/events/${event._id}`} className="text-xs text-[#0f6b63] hover:text-[#0f6b63] font-medium shrink-0 tap-target">
                     Manage
                   </Link>

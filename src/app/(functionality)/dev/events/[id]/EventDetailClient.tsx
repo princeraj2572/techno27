@@ -10,6 +10,7 @@ import { Copy, Check, UserCog, RefreshCw, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { TicketTitle } from "@/components/indie/gold-poster";
 import RegistrationControls from "./RegistrationControls";
+import StatusPasswordDialog from "../StatusPasswordDialog";
 import { statusDef } from "@/features/events/status-ui";
 import { notify, reason } from "@/lib/notify";
 
@@ -61,15 +62,16 @@ export default function EventDetailClient({ initialEvent, initialEm }: { initial
     });
   };
 
-  const handleStatusChange = async (status: string, confirmText?: string) => {
-    if (confirmText && !confirm(confirmText)) return;
+  // every status change asks for the dev admin's password (StatusPasswordDialog); the server checks it
+  const [pendingStatus, setPendingStatus] = useState<string | null>(null);
+  const handleStatusChange = (status: string) => setPendingStatus(status);
+  const applyStatus = async (password: string) => {
+    const status = pendingStatus!;
     setActionLoading(status);
     try {
-      await updateEventStatusAction(event._id, status as import("@/features/events/event.model").IEvent["status"]);
+      await updateEventStatusAction(event._id, status as import("@/features/events/event.model").IEvent["status"], password);
       setEvent((prev) => ({ ...prev, status }));
       notify.success("Status changed", `${event.name} is now ${(statusDef(status)?.title ?? status).toLowerCase()}.`);
-    } catch (err: unknown) {
-      notify.error("Couldn't change the status", reason(err, "Try again."));
     } finally {
       setActionLoading("");
     }
@@ -147,6 +149,7 @@ export default function EventDetailClient({ initialEvent, initialEm }: { initial
 
         {/* Registration status: every status in order, the current one on top */}
         <RegistrationControls eventName={event.name} status={event.status} busy={actionLoading} onChange={handleStatusChange} />
+        <StatusPasswordDialog eventName={event.name} from={event.status} to={pendingStatus} onConfirm={applyStatus} onClose={() => setPendingStatus(null)} />
 
         {/* Fees & prize pool */}
         <div className="bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] rounded-2xl px-5 py-5">

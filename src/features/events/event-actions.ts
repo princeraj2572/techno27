@@ -14,6 +14,8 @@ import { requireRole, requireSelfOrStaff, STAFF } from "@/lib/require-role";
 import { CheckIn } from "@/features/checkin/checkIn.model";
 import { duesFor, syncClearance } from "@/features/payments/dues";
 import { sendNoticeEmail } from "@/lib/mailer";
+import { timingSafeEqual } from "crypto";
+import { ALL_STATUSES } from "@/features/events/status-ui";
 
 export async function getAllEventsAction() {
   await connectToDatabase();
@@ -198,12 +200,22 @@ export async function getParticipatingEventsCountAction(eventIds: string[], newE
 
 // ===================== DEV_ADMIN ONLY =====================
 
+// Changing an event's status opens or shuts registration for real people, so it needs the dev admin's password again.
 export async function updateEventStatusAction(
   eventId: string,
   status: IEvent["status"],
+  password: string,
 ) {
   const performer = await requireRole("DEV_ADMIN");
+  if (!ALL_STATUSES.some((d) => d.status === status)) throw new Error("Unknown status.");
   await connectToDatabase();
+  // shortcut: passwords are stored in plain text like the login compares them; switch with the rest of auth
+  const me = await User.findById(performer._id).select("password").lean<{ password?: string }>();
+  const a = Buffer.from(String(password ?? "")), b = Buffer.from(String(me?.password ?? ""));
+  if (!a.length || a.length !== b.length || !timingSafeEqual(a, b)) {
+    await new AuditLog({ action: "EVENT_STATUS_CHANGE_DENIED", targetId: eventId, targetType: "Event", performedBy: performer._id, metadata: { status, reason: "wrong password" } }).save();
+    throw new Error("Wrong password. Status not changed.");
+  }
   const event = await Event.findByIdAndUpdate(eventId, { status }, { new: true });
   if (!event) throw new Error("Event not found");
 
