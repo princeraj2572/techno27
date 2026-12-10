@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SideCast } from "@/components/home/side-cast";
 import { EVENT_TADKA } from "./event-tadka";
+import { EVENT_FORMAT, LineupBlock, RulesBlock } from "./event-format";
 import { ArrowLeft, ArrowRight, CalendarDays, Clock, MapPin, Trophy, Users, Wallet } from "lucide-react";
 import { getEventRegistrationCountsAction } from "@/features/events/event-actions";
 import { ALL_EVENTS } from "@/features/events/data/all-events";
@@ -22,6 +23,7 @@ export async function EventPage({ event }: { event: EventData }) {
   const culture = CULTURES[event.slug];
   const pattern = patternStyle(t.pattern, t.patternColor);
   const tadka = EVENT_TADKA[event.slug];
+  const format = EVENT_FORMAT[event.slug] ?? { about: "About", rulesTitle: "Rules", rules: "plain" as const, lineupTitle: "The lineup", lineup: "plain" as const };
   const counts = await getEventRegistrationCountsAction(event.slug);
   const coordinators = [event.contact, ...(event.moreContacts ?? [])];
 
@@ -139,43 +141,22 @@ export async function EventPage({ event }: { event: EventData }) {
 
           <div className="grid gap-8 md:grid-cols-2">
             <div>
-              <h2 className={`mb-4 text-3xl sm:text-4xl ${serif.className}`} style={{ color: t.accent2 === t.accent ? t.ink : t.ink }}>About</h2>
+              <h2 className={`mb-4 text-3xl sm:text-4xl ${serif.className}`} style={{ color: t.ink }}>{format.about}</h2>
               <p className="whitespace-pre-line text-lg leading-snug sm:text-xl">{event.about}</p>
               <p className="mt-4 border-l-4 pl-4 text-lg font-semibold italic" style={{ borderColor: t.accent, color: t.soft }}>
                 Inspired by {culture?.landmark} · {culture?.state}
               </p>
             </div>
             <div>
-              <h2 className={`mb-4 text-3xl sm:text-4xl ${serif.className}`}>Rules</h2>
-              <ol className="divide-y-2 divide-dashed" style={{ ...cardStyle, borderColor: t.accent2 }}>
-                {event.rules.map((r, i) => (
-                  <li key={r} className="flex gap-3 px-4 py-3" style={{ borderColor: `${t.accent2}55` }}>
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold" style={{ background: t.accent, color: t.accentInk }}>{i + 1}</span>
-                    <span className="text-base leading-snug sm:text-lg">{r}</span>
-                  </li>
-                ))}
-              </ol>
+              <h2 className={`mb-4 text-3xl sm:text-4xl ${serif.className}`}>{format.rulesTitle}</h2>
+              <RulesBlock kind={format.rules} rules={event.rules} t={t} />
             </div>
           </div>
 
           {event.subEvents.length > 0 && (
             <div id="lineup" className="scroll-mt-24">
-              <h2 className={`mb-4 text-3xl sm:text-4xl ${serif.className}`}>The lineup</h2>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {event.subEvents.map((s, i) => (
-                  <div key={s} className="flex items-start gap-3 px-4 py-3 sm:gap-4" style={cardStyle}>
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg font-bold" style={{ background: t.accent, color: t.accentInk }}>{String(i + 1).padStart(2, "0")}</span>
-                    <div className="min-w-0 pt-1.5">
-                      <p className="text-lg font-bold uppercase leading-tight tracking-wide sm:text-xl">{s}</p>
-                      {event.subEventInfo?.[s]?.includes(" · ") ? (
-                        <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-base leading-snug opacity-80">
-                          {event.subEventInfo[s].split(" · ").map((line) => <li key={line}>{line}</li>)}
-                        </ul>
-                      ) : event.subEventInfo?.[s] && <p className="mt-1 text-base leading-snug opacity-80">{event.subEventInfo[s]}</p>}
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <h2 className={`mb-4 text-3xl sm:text-4xl ${serif.className}`}>{format.lineupTitle}</h2>
+              <LineupBlock kind={format.lineup} items={event.subEvents} info={event.subEventInfo} t={t} />
             </div>
           )}
 
