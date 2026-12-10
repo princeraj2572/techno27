@@ -64,7 +64,7 @@ change target concurrency/duration.
 
 ### Seeding & cleanup
 - `GET /api/seed/init` — idempotent; creates 4 fixed dev accounts
-  (`dev@prince.techno` / `Dev@12345`, etc.) plus two load-test events
+  (`prince@dev.techno` / `Dev@12345`, etc.) plus two load-test events
   (`"Load Test Event"` uncapped, `"Load Test Event Capped"` capped at 20).
 - `POST /api/loadtest/cleanup` — removes everything the above created.
 
@@ -95,14 +95,14 @@ curl http://localhost:3000/api/seed/init
 # 4. Smoke test first — NEVER jump straight to full scale
 k6 run --vus 5 --duration 20s \
   -e BASE_URL=http://localhost:3000 \
-  -e STAFF_EMAIL=dev@prince.techno \
+  -e STAFF_EMAIL=prince@dev.techno \
   -e STAFF_PASSWORD=Dev@12345 \
   load-test/full-flow.js
 
 # 5. If smoke test is ~100% green, run the full scenario (edit `stages` in
 #    the script to set your target VU count first)
 k6 run -e BASE_URL=http://localhost:3000 \
-  -e STAFF_EMAIL=dev@prince.techno -e STAFF_PASSWORD=Dev@12345 \
+  -e STAFF_EMAIL=prince@dev.techno -e STAFF_PASSWORD=Dev@12345 \
   load-test/full-flow.js > load-test/run.log 2>&1
 
 # 6. Inspect results without touching data
