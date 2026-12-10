@@ -439,23 +439,53 @@ export function TicketCta({ title, text, href, label }: { title: string; text: s
   );
 }
 
+const FOOTER_LINKS = [
+  { label: "Events", href: "/events" }, { label: "Schedule", href: "/schedule" }, { label: "About", href: "/about" },
+  { label: "Junoon '27", href: "/junoon" }, { label: "Creatorverse", href: "/creatorverse" }, { label: "Gallery", href: "/gallery" },
+  { label: "Sponsors", href: "/sponsors" }, { label: "Contact", href: "/contact" },
+];
+
 export function SiteFooter() {
   return (
-    <footer className="bg-black text-[#f5edd8]">
-      <div className="max-w-5xl mx-auto px-6 py-10 grid sm:grid-cols-2 gap-8">
-        <div>
+    <footer className="relative bg-black text-[#f5edd8]">
+      {/* truck-art edge, same as the event pages */}
+      <div aria-hidden className="h-6 border-b-2 border-black sm:h-8" style={{ backgroundImage: "url(/images/home/truck-border.webp)", backgroundSize: "auto 100%", backgroundRepeat: "repeat-x" }} />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 top-6 opacity-[0.07]" style={{ backgroundImage: "url(/images/home/desi-wallpaper.webp)", backgroundSize: "380px 380px" }} />
+
+      <div className="relative mx-auto grid max-w-5xl gap-10 px-6 py-10 text-center sm:grid-cols-2 sm:text-left lg:grid-cols-[1.3fr_1fr_1fr] lg:py-12">
+        {/* brand */}
+        <div className="flex flex-col items-center sm:items-start">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/brand/logo.webp" alt="Techno-aiMBiAtion 2027" className="w-44 sm:w-52" />
-          <p className="mt-3 text-sm text-[#f5edd8]/80">Where innovation meets culture</p>
+          <p className="mt-3 text-base text-[#f5edd8]/85">Where innovation meets culture</p>
+          <p className="mt-3 -rotate-2 border-2 border-dashed border-[#f5c928] px-3 py-1 text-sm font-extrabold uppercase tracking-widest text-[#f5c928]">16–18 Feb 2027</p>
+          <Link href="/auth/signup" className="press mt-5 inline-flex min-h-11 items-center border-2 border-[#f5edd8] bg-[#ff6a00] px-5 text-sm font-extrabold uppercase tracking-widest text-black shadow-[4px_4px_0_0_#f5c928] transition hover:-translate-y-0.5">Register now</Link>
         </div>
-        <div className="sm:text-right">
-          <p className="text-sm font-bold uppercase tracking-widest text-[#f5c928] mb-2">Contact us</p>
-          <p className="text-[#f5edd8]/80">O.P. Jindal University, Raigarh</p>
-          <Link href="/contact" className="text-[#f5edd8]/80 underline hover:text-[#f5c928]">Meet the team</Link>
+
+        {/* explore */}
+        <nav aria-label="Footer">
+          <p className="mb-3 text-sm font-bold uppercase tracking-widest text-[#f5c928]">Explore</p>
+          <ul className="mx-auto grid max-w-xs grid-cols-2 gap-x-6 sm:mx-0">
+            {FOOTER_LINKS.map((l) => (
+              <li key={l.href}><Link href={l.href} className="inline-flex min-h-11 items-center text-[#f5edd8]/85 underline-offset-4 hover:text-[#f5c928] hover:underline">{l.label}</Link></li>
+            ))}
+          </ul>
+        </nav>
+
+        {/* contact */}
+        <div className="sm:col-span-2 lg:col-span-1">
+          <p className="mb-3 text-sm font-bold uppercase tracking-widest text-[#f5c928]">Contact us</p>
+          <p className="text-[#f5edd8]/85">O.P. Jindal University, Raigarh</p>
+          <Link href="/contact" className="inline-flex min-h-11 items-center text-[#f5edd8]/85 underline underline-offset-4 hover:text-[#f5c928]">Meet the team</Link>
+          <p className="mx-auto mt-4 w-fit rotate-2 bg-[#f5c928] px-3 py-1.5 text-sm font-extrabold uppercase tracking-wide text-black shadow-[3px_3px_0_0_#a1001a] sm:mx-0">“Picture abhi baaki hai!”</p>
         </div>
       </div>
-      <div className="border-t border-white/15 py-3 text-center text-xs uppercase tracking-widest text-[#f5edd8]/50">
-        © 2027 Techno-aiMBiAtion · All rights reserved
+
+      <div className="relative border-t border-white/15">
+        <div className="mx-auto flex max-w-5xl flex-col items-center gap-2 px-6 py-4 text-xs uppercase tracking-widest text-[#f5edd8]/60 sm:flex-row sm:justify-between">
+          <p>© 2027 Techno-aiMBiAtion · All rights reserved</p>
+          <a href="#" className="inline-flex min-h-11 items-center hover:text-[#f5c928] sm:min-h-0">Back to top ↑</a>
+        </div>
       </div>
     </footer>
   );
