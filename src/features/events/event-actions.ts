@@ -201,11 +201,8 @@ export async function getParticipatingEventsCountAction(eventIds: string[], newE
 // ===================== DEV_ADMIN ONLY =====================
 
 // Changing an event's status opens or shuts registration for real people, so it needs the dev admin's password again.
-export async function updateEventStatusAction(
-  eventId: string,
-  status: IEvent["status"],
-  password: string,
-) {
+// Returns the dev admin; throws (and logs the attempt) on an unknown status or a wrong password.
+async function requireDevPassword(status: string, password: string, targetId?: string) {
   const performer = await requireRole("DEV_ADMIN");
   if (!ALL_STATUSES.some((d) => d.status === status)) throw new Error("Unknown status.");
   await connectToDatabase();
@@ -213,9 +210,18 @@ export async function updateEventStatusAction(
   const me = await User.findById(performer._id).select("password").lean<{ password?: string }>();
   const a = Buffer.from(String(password ?? "")), b = Buffer.from(String(me?.password ?? ""));
   if (!a.length || a.length !== b.length || !timingSafeEqual(a, b)) {
-    await new AuditLog({ action: "EVENT_STATUS_CHANGE_DENIED", targetId: eventId, targetType: "Event", performedBy: performer._id, metadata: { status, reason: "wrong password" } }).save();
+    await new AuditLog({ action: "EVENT_STATUS_CHANGE_DENIED", targetId, targetType: "Event", performedBy: performer._id, metadata: { status, reason: "wrong password", all: !targetId } }).save();
     throw new Error("Wrong password. Status not changed.");
   }
+  return performer;
+}
+
+export async function updateEventStatusAction(
+  eventId: string,
+  status: IEvent["status"],
+  password: string,
+) {
+  const performer = await requireDevPassword(status, password, eventId);
   const event = await Event.findByIdAndUpdate(eventId, { status }, { new: true });
   if (!event) throw new Error("Event not found");
 
@@ -228,6 +234,21 @@ export async function updateEventStatusAction(
   }).save();
 
   return JSON.parse(JSON.stringify(event));
+}
+
+// Sets every event to one status at once (e.g. open or close all registration). Same password check.
+export async function updateAllEventsStatusAction(status: IEvent["status"], password: string) {
+  const performer = await requireDevPassword(status, password);
+  const changing = await Event.find({ status: { $ne: status } }).select("name").lean<{ name: string }[]>();
+  if (!changing.length) return { changed: 0 };
+  await Event.updateMany({ status: { $ne: status } }, { status });
+  await new AuditLog({
+    action: "EVENT_STATUS_CHANGE_ALL",
+    targetType: "Event",
+    performedBy: performer._id,
+    metadata: { status, count: changing.length, names: changing.map((e) => e.name) },
+  }).save();
+  return { changed: changing.length };
 }
 
 export async function updateEventFeesAction(

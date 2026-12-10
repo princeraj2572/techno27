@@ -7,6 +7,7 @@ import { getAllEventsAction } from "@/features/events/event-actions";
 import { CalendarDays, Plus } from "lucide-react";
 import Link from "next/link";
 import QuickStatusToggle from "./QuickStatusToggle";
+import AllEventsStatus from "./AllEventsStatus";
 import { ALL_EVENTS } from "@/features/events/data/all-events";
 
 const STATUS_LABEL: Record<string, { text: string; color: string }> = {
@@ -71,6 +72,9 @@ export default async function DevEventsPage({ searchParams }: { searchParams: Pr
           </div>
         </div>
 
+        {/* one status for every event at once (password-checked) */}
+        <AllEventsStatus total={all.length} counts={all.reduce<Record<string, number>>((m, e) => ({ ...m, [e.status]: (m[e.status] ?? 0) + 1 }), {})} />
+
         {/* search and status filter (plain GET form: works without JavaScript, the URL can be shared) */}
         <form className="flex flex-wrap gap-2" role="search">
           <input
@@ -127,7 +131,7 @@ export default async function DevEventsPage({ searchParams }: { searchParams: Pr
                     </p>
                   </div>
                   <span className={`text-xs font-medium shrink-0 ${label.color}`}>{label.text}</span>
-                  <QuickStatusToggle eventId={event._id} eventName={event.name} currentStatus={event.status} />
+                  <QuickStatusToggle key={event.status} eventId={event._id} eventName={event.name} currentStatus={event.status} />
                   <Link href={`/dev/events/${event._id}`} className="text-xs text-[#0f6b63] hover:text-[#0f6b63] font-medium shrink-0 tap-target">
                     Manage
                   </Link>
