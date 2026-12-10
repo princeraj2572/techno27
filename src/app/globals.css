@@ -247,3 +247,13 @@ body:has([data-rail]) .mnav-dash { display: none; }
 @keyframes train-run { from { transform: translateX(-100%); } to { transform: translateX(100vw); } }
 .train-run { animation: train-run 16s linear infinite; will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .train-run { animation: none; transform: translateX(calc(50vw - 50%)); } }
+
+/* Motion tokens (mirrors src/components/indie/motion-tokens.ts) */
+:root {
+  --m-fast: 180ms;
+  --m-base: 450ms;
+  --m-slow: 900ms;
+  --m-out: cubic-bezier(.2,.8,.2,1);
+  --m-spring: cubic-bezier(.3,1.4,.5,1);
+  --m-stagger: 70ms;
+}
