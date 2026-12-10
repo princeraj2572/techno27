@@ -11,7 +11,7 @@ const ACCOUNTS = [
   {
     email: "prince@dev.techno",
     password: "Dev@12345",
-    fullName: "Dev Admin",
+    fullName: "Prince",
     role: "DEV_ADMIN",
     mobileNumber: "9000000001",
     gender: "Male",
