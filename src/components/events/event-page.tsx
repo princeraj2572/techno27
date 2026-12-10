@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SideCast } from "@/components/home/side-cast";
 import { EVENT_TADKA } from "./event-tadka";
 import { EVENT_FORMAT, LineupBlock, RulesBlock } from "./event-format";
+import { EventPhotos } from "./event-photos";
 import { ArrowLeft, ArrowRight, CalendarDays, Clock, MapPin, Trophy, Users, Wallet } from "lucide-react";
 import { getEventRegistrationCountsAction } from "@/features/events/event-actions";
 import { ALL_EVENTS } from "@/features/events/data/all-events";
@@ -189,6 +190,9 @@ export async function EventPage({ event }: { event: EventData }) {
           </div>
         </div>
       </section>
+
+      {/* real photos from last time, where we have them */}
+      <EventPhotos slug={event.slug} name={event.name} accent={t.accent} />
 
       {/* Register + neighbours */}
       <section className="relative" style={{ background: t.accent2, color: "#fff" }}>

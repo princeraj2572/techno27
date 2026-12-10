@@ -190,7 +190,7 @@ export function LineupBlock({ kind, items, info, t }: { kind: LineupKind; items:
         <div aria-hidden className="absolute inset-x-0 top-0 h-full bg-[radial-gradient(ellipse_at_top,rgba(255,240,200,.25),transparent_60%)]" />
         <ol className="relative mx-auto max-w-md space-y-4" style={{ perspective: "600px" }}>
           {items.map((s, i) => (
-            <li key={s} className="border-x-4 border-[#f5c928]/60 bg-[#f5edd8]/5 px-4 py-3 text-center">
+            <li key={s} className="border-x-4 border-[#f5c928]/60 bg-[#f5edd8]/5 px-4 py-3 text-center [&_ul]:list-none [&_ul]:pl-0">
               <p className="text-[10px] font-extrabold uppercase tracking-[0.3em] text-[#f5c928]">Look {two(i)}</p>
               <p className="text-lg font-extrabold uppercase leading-tight sm:text-xl">{s}</p>
               <Info text={info?.[s]} />
