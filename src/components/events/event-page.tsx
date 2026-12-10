@@ -3,6 +3,7 @@ import { SideCast } from "@/components/home/side-cast";
 import { EVENT_TADKA } from "./event-tadka";
 import { EVENT_FORMAT, LineupBlock, RulesBlock } from "./event-format";
 import { EventPhotos } from "./event-photos";
+import { hasStar, HeroStar, JoinStar } from "./event-star";
 import { ArrowLeft, ArrowRight, CalendarDays, Clock, MapPin, Trophy, Users, Wallet } from "lucide-react";
 import { getEventRegistrationCountsAction } from "@/features/events/event-actions";
 import { ALL_EVENTS } from "@/features/events/data/all-events";
@@ -45,7 +46,7 @@ export async function EventPage({ event }: { event: EventData }) {
       {/* Hero — themed to the event's culture */}
       <section className="relative overflow-hidden" style={{ background: `linear-gradient(160deg, ${t.bg} 0%, ${t.bg2} 100%)`, color: t.ink }}>
         <div aria-hidden className="absolute inset-0 opacity-30" style={pattern} />
-        {tadka && <SideCast right={tadka.cast} />}
+        {hasStar(event.slug) ? <HeroStar slug={event.slug} /> : tadka && <SideCast right={tadka.cast} />}
         <p aria-hidden className="pointer-events-none absolute -bottom-8 -left-4 select-none whitespace-nowrap text-[9rem] sm:text-[13rem] font-extrabold uppercase leading-none opacity-[0.08]">
           {culture?.state ?? event.category}
         </p>
@@ -198,11 +199,14 @@ export async function EventPage({ event }: { event: EventData }) {
       <section className="relative" style={{ background: t.accent2, color: "#fff" }}>
         <div aria-hidden className="absolute inset-0 opacity-20" style={patternStyle(t.pattern, "#ffffff")} />
         <div className="relative mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-          <div className="mx-auto max-w-2xl p-5 text-center sm:p-8" style={{ background: t.card, color: t.cardInk, border: "2px solid #000", boxShadow: "6px 6px 0 #000" }}>
+          <div className="mx-auto flex max-w-3xl flex-col items-center gap-2 sm:flex-row sm:items-end sm:gap-6">
+          {hasStar(event.slug) && <JoinStar slug={event.slug} line={tadka?.line} ink={t.ink} />}
+          <div className="w-full flex-1 p-5 text-center sm:mb-6 sm:p-8" style={{ background: t.card, color: t.cardInk, border: "2px solid #000", boxShadow: "6px 6px 0 #000" }}>
             <p className="text-xs font-bold uppercase tracking-[0.3em] opacity-60">Admit one · {culture?.state}</p>
             <h2 className={`mt-2 text-4xl sm:text-5xl ${serif.className}`}>Join {event.name}</h2>
             <p className="mt-2 text-lg leading-snug sm:text-xl">Sign up with your OPJU email for free entry, then pick this event from your dashboard.</p>
             <Link href="/auth/signup" className="mt-5 inline-block px-8 py-3 text-lg font-bold uppercase tracking-widest transition hover:-translate-y-0.5" style={pill}>Register now</Link>
+          </div>
           </div>
 
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4 text-base font-bold uppercase tracking-wider sm:mt-10 sm:text-lg">
