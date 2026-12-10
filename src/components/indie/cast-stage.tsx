@@ -29,10 +29,10 @@ export function CastStage({ titleClass = "" }: { titleClass?: string }) {
       </div>
 
       {/* the line-up: overlapping cut-outs standing on the stage edge */}
-      <div aria-hidden className="relative mx-auto mt-6 flex max-w-6xl items-end justify-center px-2">
+      <div aria-hidden className="relative mx-auto mt-6 flex max-w-7xl items-end justify-center px-2">
         {CAST.map((c, i) => (
-          <div key={c.name} className={`cast-member -mx-[2.2%] w-[19%] sm:w-[13%] ${i > 4 ? "hidden sm:block" : ""}`} style={{ ["--i" as string]: i, zIndex: 10 - Math.abs(4 - i) }}>
-            <Image src={`/images/home/side-${c.name}.webp`} alt="" width={c.w} height={1100} sizes="(min-width: 640px) 14vw, 20vw" className="h-auto w-full drop-shadow-[4px_4px_0_rgba(0,0,0,.45)]" />
+          <div key={c.name} className={`cast-member -mx-[2.2%] w-[19%] sm:w-[15%] ${i > 4 ? "hidden sm:block" : ""}`} style={{ ["--i" as string]: i, zIndex: 10 - Math.abs(4 - i) }}>
+            <Image src={`/images/home/side-${c.name}.webp`} alt="" width={c.w} height={1100} sizes="(min-width: 640px) 16vw, 20vw" className="h-auto w-full drop-shadow-[4px_4px_0_rgba(0,0,0,.45)]" />
           </div>
         ))}
       </div>
