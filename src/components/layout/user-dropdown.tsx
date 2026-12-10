@@ -116,3 +116,39 @@ export function UserDropdown({ user }: UserDropdownProps) {
     </DropdownMenu>
   );
 }
+
+// Phone menu version: who is signed in, plus one-tap actions. The dashboard link hides itself inside a dashboard (globals.css).
+export function MobileAccount({ user, onNavigate }: UserDropdownProps & { onNavigate?: () => void }) {
+  const router = useRouter();
+  const { fn: logout, loading } = useFetch(userLogout);
+
+  const handleLogout = async () => {
+    await logout();
+    onNavigate?.();
+    router.push("/auth/login");
+    router.refresh();
+  };
+
+  const btn = "flex flex-1 items-center justify-center gap-2 rounded-lg border-2 py-2.5 text-sm font-bold uppercase tracking-wide";
+  return (
+    <div className="rounded-xl border-2 border-[#f5c928]/60 p-3 text-[#f3e8cf]">
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f5c928] text-lg font-extrabold text-[#1c1812]">
+          {(user.fullName.trim()[0] ?? "?").toUpperCase()}
+        </span>
+        <div className="min-w-0">
+          <p className="truncate font-bold">{user.fullName}</p>
+          <p className="truncate text-xs text-[#f3e8cf]/70">{user.email} · {ROLE_LABELS[user.role] ?? user.role}</p>
+        </div>
+      </div>
+      <div className="mt-3 flex gap-2">
+        <button type="button" onClick={() => { onNavigate?.(); router.push(getDashboardLink(user.role)); }} className={`mnav-dash ${btn} border-[#f5c928] bg-[#f5c928] text-[#1c1812]`}>
+          {getDashboardIcon(user.role)} Dashboard
+        </button>
+        <button type="button" onClick={handleLogout} disabled={loading === true} className={`${btn} border-[#f3e8cf]/60 text-[#f3e8cf] disabled:opacity-60`}>
+          <LogOut className="h-4 w-4" /> {loading ? "Signing out…" : "Sign out"}
+        </button>
+      </div>
+    </div>
+  );
+}

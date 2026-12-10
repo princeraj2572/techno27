@@ -2,7 +2,8 @@
 // Browse events as a cart: competitions are grouped under their fest event; add any open ones to the
 // cart, register them in one go, and unregister from the ones you're in.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarDays, CheckCircle2, Plus, ShoppingBag, Trash2, Users, X } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRight, CalendarDays, CheckCircle2, Plus, ShoppingBag, Trash2, Users, X } from "lucide-react";
 import AppShell from "@/components/layout/app-shell";
 import { display } from "@/components/indie";
 import { CARD_UI, INSET } from "@/components/indie/gold-poster";
@@ -15,7 +16,7 @@ import {
 
 type Ev = { _id: string; name: string; status: string; teamSize?: number; mainEvent?: string; category?: string };
 type Reg = { eventId: string; teamId: string; isLeader: boolean; members: number };
-type Fest = { key: string; name: string; tagline?: string; category?: string; prize: string; events: Ev[] };
+type Fest = { key: string; hasPage: boolean; name: string; tagline?: string; category?: string; prize: string; events: Ev[] };
 
 const CART_KEY = "trx27-cart";
 // "Kalakriti: Rangoli" -> "Rangoli" inside the Kalakriti group
@@ -68,8 +69,8 @@ export default function EventsSelectionPage() {
 
   // Group in website order; events without a fest (made by hand) form their own group at the end.
   const fests: Fest[] = useMemo(() => {
-    const groups = ALL_EVENTS.map((f) => ({ key: f.slug, name: f.name, tagline: f.tagline, category: f.category, prize: f.prize, events: events.filter((e) => e.mainEvent === f.slug) }));
-    const loose = events.filter((e) => !e.mainEvent || !ALL_EVENTS.some((f) => f.slug === e.mainEvent)).map((e) => ({ key: e._id, name: e.name, category: e.category, prize: "", events: [e] }));
+    const groups = ALL_EVENTS.map((f) => ({ key: f.slug, hasPage: true, name: f.name, tagline: f.tagline, category: f.category, prize: f.prize, events: events.filter((e) => e.mainEvent === f.slug) }));
+    const loose = events.filter((e) => !e.mainEvent || !ALL_EVENTS.some((f) => f.slug === e.mainEvent)).map((e) => ({ key: e._id, hasPage: false, name: e.name, category: e.category, prize: "", events: [e] }));
     return [...groups, ...loose].filter((g) => g.events.length);
   }, [events]);
 
@@ -215,6 +216,11 @@ export default function EventsSelectionPage() {
                       Prize pool: {/\d/.test(f.prize) ? f.prize : "To be announced"}
                     </span>
                     {inFest && <span className="ml-auto rounded-full bg-[#d9f2df] px-2.5 py-0.5 text-xs font-bold uppercase text-[#0d3d1a]">You&apos;re in</span>}
+                    {f.hasPage && (
+                      <Link href={`/events/${f.key}`} className={`${inFest ? "" : "ml-auto"} inline-flex items-center gap-1 rounded-full border-2 border-[#1c1812] px-2.5 py-0.5 text-xs font-bold uppercase text-[#0f6b63] hover:bg-[#0f6b63] hover:text-white`}>
+                        View event <ArrowUpRight className="h-3.5 w-3.5" />
+                      </Link>
+                    )}
                     {f.tagline && <p className="w-full text-sm text-black/60">{f.tagline}</p>}
                   </header>
                   <ul className="divide-y divide-black/10">

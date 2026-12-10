@@ -196,3 +196,49 @@ body:has(:is(.intro-overlay, .splash):not(.out)) :is(.hero-in, .hi-pop, .hi-rise
 .cal-desk [data-dept-inner] { padding: 0; max-width: none; }
 .cal-desk [data-sheet] { transform-origin: 50% 1rem; }
 .cal-desk .cal-page { animation: none; }
+
+/* Phones inside a dashboard: no site navbar strip, only its menu button floating top-right (beside the breadcrumbs).
+   Opening the menu brings back the full-width panel. */
+@media (max-width: 767.98px) {
+  body:has([data-rail]) .site-main { padding-top: 0; }
+  body:has([data-rail]) .site-nav:not(:has([aria-expanded="true"])) {
+    left: auto; right: .5rem; top: .25rem; background: none !important; box-shadow: none; backdrop-filter: none;
+  }
+  body:has([data-rail]) .site-nav:not(:has([aria-expanded="true"])) > nav { height: auto; padding: 0; }
+  body:has([data-rail]) .site-nav:not(:has([aria-expanded="true"])) > nav > button {
+    border-radius: 9999px; background: #1c1812; padding: .45rem;
+  }
+}
+
+/* Phone site menu (nav.tsx): drops down from the bar. Opens 260ms, closes faster (180ms), items cascade 30ms apart on open only. */
+.mnav, .mnav-scrim { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
+.mnav {
+  clip-path: inset(0 0 100% 0); opacity: 0; transform: translateY(-8px); visibility: hidden;
+  transition: clip-path 180ms var(--ease-out), opacity 180ms var(--ease-out), transform 180ms var(--ease-out), visibility 0s 180ms;
+}
+.mnav[data-open] {
+  clip-path: inset(0); opacity: 1; transform: none; visibility: visible;
+  transition: clip-path 260ms var(--ease-out), opacity 200ms var(--ease-out), transform 260ms var(--ease-out), visibility 0s;
+}
+.mnav-item { opacity: 0; transform: translateY(-6px); transition: opacity 120ms var(--ease-out), transform 120ms var(--ease-out); }
+.mnav[data-open] .mnav-item {
+  opacity: 1; transform: none;
+  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+  transition-delay: calc(60ms + var(--i, 0) * 30ms);
+}
+.mnav-scrim { opacity: 0; pointer-events: none; transition: opacity 180ms var(--ease-out); }
+.mnav-scrim[data-open] { opacity: 1; pointer-events: auto; transition-duration: 260ms; }
+@media (prefers-reduced-motion: reduce) {
+  .mnav, .mnav[data-open], .mnav-item, .mnav[data-open] .mnav-item { transform: none; clip-path: none; transition-delay: 0s; }
+}
+/* Already in a dashboard: the phone menu's account card drops its "Dashboard" button. */
+body:has([data-rail]) .mnav-dash { display: none; }
+
+/* Printing / "Save as PDF" (dev Analytics report): content only, on white, colours kept. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  .site-nav, .mnav, .mnav-scrim, nextjs-portal { display: none !important; }
+  .site-main { padding-top: 0 !important; }
+  html, body, [data-rail] { background: #fff !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-shadow: none !important; }
+}

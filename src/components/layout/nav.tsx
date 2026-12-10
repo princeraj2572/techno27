@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Ticket, X } from "lucide-react";
-import { UserDropdown } from "@/components/layout/user-dropdown";
+import { MobileAccount, UserDropdown } from "@/components/layout/user-dropdown";
 import useFetch from "@/hooks/use-fetch";
 import { getUser } from "@/features/users/user-actions";
 import { cn } from "@/lib/utils";
@@ -70,7 +70,7 @@ export default function Navbar() {
   return (
     <header
       className={cn(
-        "fixed top-0 left-0 right-0 z-50 text-[var(--nav-ink)] backdrop-blur-md transition-[box-shadow,background-color,border-color,color] duration-500",
+        "site-nav fixed top-0 left-0 right-0 z-50 text-[var(--nav-ink)] backdrop-blur-md transition-[box-shadow,background-color,border-color,color] duration-500",
         sans.className,
         scrolled && "shadow-[0_6px_18px_rgba(0,0,0,0.3)]"
       )}
@@ -121,28 +121,45 @@ export default function Navbar() {
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label={mobileOpen ? "Close menu" : "Open menu"}
           aria-expanded={mobileOpen}
+          aria-controls="mobile-menu"
         >
           {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
       </nav>
 
-      {/* Mobile menu */}
-      {mobileOpen && (
-        <div className="min-[1320px]:hidden border-b-4 border-[var(--nav-accent)]" style={{ background: "color-mix(in srgb, var(--nav-bg) 94%, black)" }}>
-          <div className="px-4 py-4 space-y-1">
-            {NAV_LINKS.map((link) => (
+      {/* Mobile menu: always rendered so it can animate both ways; inert while closed. Motion lives in globals.css (.mnav). */}
+      <div
+        className="mnav-scrim fixed inset-x-0 top-16 h-dvh bg-black/50 min-[1320px]:hidden"
+        data-open={mobileOpen || undefined}
+        onClick={() => setMobileOpen(false)}
+        aria-hidden
+      />
+      <div
+        id="mobile-menu"
+        className="mnav fixed inset-x-0 top-16 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b-4 border-[var(--nav-accent)] min-[1320px]:hidden"
+        style={{ background: "color-mix(in srgb, var(--nav-bg) 96%, black)" }}
+        data-open={mobileOpen || undefined}
+        inert={!mobileOpen}
+      >
+        <div className="px-4 py-4">
+          <div className="grid grid-cols-2 gap-2">
+            {NAV_LINKS.map((link, i) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className={cn("block px-3 py-2.5 text-xl font-bold uppercase tracking-wider", linkCls(link.href))}
+                onClick={() => setMobileOpen(false)}
+                aria-current={isActive(pathname, link.href) ? "page" : undefined}
+                className={cn("mnav-item block truncate px-2.5 py-3 text-sm min-[380px]:text-[15px] font-bold uppercase tracking-wide", linkCls(link.href))}
+                style={{ "--i": i } as React.CSSProperties}
               >
                 {link.label}
               </Link>
             ))}
+          </div>
 
-            <div className="mt-2 flex flex-col gap-2 border-t-2 border-dashed border-[var(--nav-accent)] pt-3">
+            <div className="mnav-item mt-3 flex flex-col gap-2 border-t-2 border-dashed border-[var(--nav-accent)] pt-3" style={{ "--i": NAV_LINKS.length } as React.CSSProperties}>
               {user_ ? (
-                <UserDropdown user={user_} />
+                <MobileAccount user={user_} onNavigate={() => setMobileOpen(false)} />
               ) : (
                 <>
                   <Link
@@ -160,9 +177,8 @@ export default function Navbar() {
                 </>
               )}
             </div>
-          </div>
         </div>
-      )}
+      </div>
     </header>
   );
 }

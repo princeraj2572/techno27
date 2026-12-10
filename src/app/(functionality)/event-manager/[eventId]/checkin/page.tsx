@@ -25,14 +25,15 @@ async function getData(eventId: string) {
 
   const [users, checkIns] = await Promise.all([
     User.find({ email: { $in: allEmails } })
-      .select("email fullName enrollmentNumber participantId role")
+      .select("email fullName enrollmentNumber participantId role mobileNumber collegeName department program branch year")
       .lean(),
     CheckIn.find({ eventId }).select("userId checkedInAt method").lean(),
   ]);
 
-  const checkedInIds = new Set(
-    JSON.parse(JSON.stringify(checkIns)).map((c: { userId: string }) => String(c.userId))
+  const checkInOf = new Map<string, { checkedInAt: string; method: string }>(
+    JSON.parse(JSON.stringify(checkIns)).map((c: { userId: string; checkedInAt: string; method: string }) => [String(c.userId), { checkedInAt: c.checkedInAt, method: c.method }])
   );
+  const checkedInIds = new Set(checkInOf.keys());
 
   return {
     event: JSON.parse(JSON.stringify(event)) as { _id: string; name: string; status: string },
@@ -42,6 +43,7 @@ async function getData(eventId: string) {
     }) => ({
       ...u,
       checkedIn: checkedInIds.has(String(u._id)),
+      ...checkInOf.get(String(u._id)),
     })),
     checkedInCount: checkedInIds.size,
   };
@@ -84,6 +86,7 @@ export default async function EventManagerCheckinPage({
 
         <CheckinClient
           eventId={eventId}
+          eventName={event.name}
           initialParticipants={participants}
           totalRegistered={participants.length}
           initialCheckedInCount={checkedInCount}

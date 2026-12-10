@@ -2,7 +2,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { BrowserQRCodeReader, IScannerControls } from "@zxing/browser";
 import { checkInByQRAction, checkInManualAction } from "@/features/checkin/checkin-actions";
-import { CheckCircle2, QrCode, Camera, CameraOff, AlertCircle, X, CheckSquare, UserCheck, ChevronRight } from "lucide-react";
+import { CheckCircle2, QrCode, Camera, CameraOff, AlertCircle, X, CheckSquare, UserCheck, ChevronRight, Download } from "lucide-react";
+import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
 
 const PAGE_SIZE = 25;
@@ -14,7 +15,15 @@ export interface ParticipantData {
   role?: string;
   enrollmentNumber?: string;
   participantId?: string;
+  mobileNumber?: string;
+  collegeName?: string;
+  department?: string;
+  program?: string;
+  branch?: string;
+  year?: string;
   checkedIn: boolean;
+  checkedInAt?: string;
+  method?: string;
 }
 
 interface ScanResult {
@@ -37,6 +46,7 @@ interface ScanResult {
 
 interface Props {
   eventId: string;
+  eventName: string;
   initialParticipants: ParticipantData[];
   totalRegistered: number;
   initialCheckedInCount: number;
@@ -44,6 +54,7 @@ interface Props {
 
 export default function CheckinClient({
   eventId,
+  eventName,
   initialParticipants,
   totalRegistered,
   initialCheckedInCount,
@@ -101,7 +112,7 @@ export default function CheckinClient({
           if (res.success) {
             setCheckedInCount((c) => c + 1);
             setParticipants((prev) =>
-              prev.map((p) => (p._id === res.user?._id ? { ...p, checkedIn: true } : p))
+              prev.map((p) => (p._id === res.user?._id ? { ...p, checkedIn: true, checkedInAt: new Date().toISOString(), method: "QR" } : p))
             );
           }
           setProcessing(false);
@@ -133,7 +144,7 @@ export default function CheckinClient({
     if (res.success) {
       setCheckedInCount((c) => c + 1);
       setParticipants((prev) =>
-        prev.map((p) => (p._id === participantId ? { ...p, checkedIn: true } : p))
+        prev.map((p) => (p._id === participantId ? { ...p, checkedIn: true, checkedInAt: new Date().toISOString(), method: "MANUAL" } : p))
       );
       setManualSuccess((s) => ({ ...s, [participantId]: true }));
       setTimeout(() => setManualSuccess((s) => { const n = { ...s }; delete n[participantId]; return n; }), 3000);
@@ -146,6 +157,28 @@ export default function CheckinClient({
 
   const notCheckedIn = participants.filter((p) => !p.checkedIn);
   const checkedIn    = participants.filter((p) => p.checkedIn);
+
+  // Everyone checked in so far (including scans made on this page), oldest first.
+  const downloadCheckedIn = () => {
+    const rows = [...checkedIn]
+      .sort((a, b) => (a.checkedInAt ?? "").localeCompare(b.checkedInAt ?? ""))
+      .map((p, i) => ({
+        "#": i + 1,
+        "Full Name": p.fullName ?? "",
+        "Type": p.role === "INTERNAL_USER" ? "Internal (OPJU)" : p.role === "EXTERNAL_USER" ? "External" : p.role ?? "",
+        "Enrollment No. / Participant ID": p.enrollmentNumber || p.participantId || "",
+        "Email": p.email,
+        "Mobile": p.mobileNumber ?? "",
+        "College": p.role === "INTERNAL_USER" ? "OPJU" : p.collegeName ?? "",
+        "Department": p.department ?? "",
+        "Program": [p.program, p.branch, p.year].filter(Boolean).join(" · "),
+        "Checked in at": p.checkedInAt ? new Date(p.checkedInAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "",
+        "Method": p.method === "QR" ? "QR scan" : p.method === "MANUAL" ? "Manual" : p.method ?? "",
+      }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Checked in");
+    XLSX.writeFile(wb, `${eventName.replace(/[^a-z0-9]/gi, "_")}_Checked_In.xlsx`);
+  };
 
   const pendingTotalPages = Math.max(1, Math.ceil(notCheckedIn.length / PAGE_SIZE));
   const pendingPageClamped = Math.min(pendingPage, pendingTotalPages);
@@ -354,7 +387,15 @@ export default function CheckinClient({
       {/* Checked in */}
       {checkedIn.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs font-medium text-slate-500">Checked in ({checkedIn.length})</p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-medium text-slate-500">Checked in ({checkedIn.length})</p>
+            <button
+              onClick={downloadCheckedIn}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f6b63] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#0b4f49]"
+            >
+              <Download className="h-3.5 w-3.5" /> Download Excel
+            </button>
+          </div>
           {checkedInPaged.map((p) => (
             <div key={p._id} className="bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] border-l-[6px] border-l-emerald-400 rounded-2xl px-4 py-3.5 flex items-center gap-3">
               <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${

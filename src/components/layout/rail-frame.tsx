@@ -7,8 +7,8 @@ import { useEffect, useState, type ComponentType } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ArrowLeft, BarChart3, BedDouble, CalendarDays, ChevronRight, ChevronsLeft, ChevronsRight, ClipboardCheck, CreditCard,
-  Database, FileText, Hotel, LayoutDashboard, LifeBuoy, MoreHorizontal, QrCode, ScanLine, Server, ShieldCheck, UserCog, Users, X,
+  Activity, ArrowLeft, BarChart3, BedDouble, CalendarDays, ChevronRight, ChevronsLeft, ChevronsRight, ClipboardCheck, CreditCard,
+  Database, FileText, Hotel, LayoutDashboard, LifeBuoy, MoreHorizontal, QrCode, ScanLine, Server, ShieldCheck, UserCog, Users, UsersRound, X,
 } from "lucide-react";
 import { body, display } from "@/components/indie";
 import { mono, sans } from "@/components/home/fonts";
@@ -16,8 +16,9 @@ import { FestLogo, INK } from "@/components/indie/gold-poster";
 
 export type Area = "participant" | "admin" | "dev" | "event-manager";
 export type RailUser = { name: string; role: string; participantId?: string };
+export type RailEvent = { id: string; name: string };
 
-type Item = { href: string; label: string; short?: string; icon: ComponentType<{ className?: string }>; exact?: boolean };
+type Item = { href: string; label: string; short?: string; icon: ComponentType<{ className?: string }>; exact?: boolean; sub?: boolean };
 
 const CREAM = "#f3e8cf";
 const RAYS = { background: "radial-gradient(circle at 50% 50%, rgba(255,236,170,.9), transparent 60%), repeating-conic-gradient(from 0deg at 50% 50%, #f5c928 0deg 12deg, #e9a11a 12deg 24deg)" };
@@ -49,7 +50,7 @@ function itemsFor(area: Area, user: RailUser, pathname: string): Item[] {
         { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
         { href: "/admin/events", label: "Events", icon: CalendarDays },
         { href: "/admin/participants", label: "Participants", icon: Users },
-        { href: "/admin/teams", label: "Teams", icon: Users },
+        { href: "/admin/teams", label: "Teams", icon: UsersRound },
         { href: "/admin/accommodation", label: "Accommodation", icon: BedDouble },
         { href: "/admin/checkin", label: "Check-in", icon: ScanLine },
         { href: "/admin/event-managers", label: "Event managers", short: "Managers", icon: UserCog },
@@ -66,6 +67,7 @@ function itemsFor(area: Area, user: RailUser, pathname: string): Item[] {
         { href: "/dev/payments", label: "Payments", icon: CreditCard },
         { href: "/dev/accommodation", label: "Accommodation", icon: BedDouble },
         { href: "/dev/helpdesk", label: "Help desk", short: "Help", icon: LifeBuoy },
+        { href: "/dev/analytics", label: "Analytics", icon: Activity },
         { href: "/dev/reports", label: "Reports", icon: BarChart3 },
         { href: "/dev/logs", label: "Logs", icon: FileText },
         { href: "/dev/system", label: "System", icon: Server },
@@ -81,12 +83,32 @@ function itemsFor(area: Area, user: RailUser, pathname: string): Item[] {
           { href: base, label: "Event overview", short: "Event", icon: BarChart3, exact: true },
           { href: `${base}/checkin`, label: "Check-in", icon: ClipboardCheck },
           { href: `${base}/participants`, label: "Participants", icon: Users },
-          { href: `${base}/teams`, label: "Teams", icon: Users },
+          { href: `${base}/teams`, label: "Teams", icon: UsersRound },
         );
       }
       return items;
     }
   }
+}
+
+/** Desktop rail for an event manager: every competition of their fest, the open one expanded to its pages. */
+function managerRail(events: RailEvent[], pathname: string): Item[] {
+  const current = pathname.split("/")[2];
+  // "Antaragni: Solo Dance" -> "Solo Dance" when every competition shares the fest prefix
+  const prefix = events.length > 1 && events.every((e) => e.name.startsWith(events[0].name.split(":")[0] + ":")) ? events[0].name.split(":")[0] + ":" : "";
+  const items: Item[] = [{ href: "/event-manager", label: "My events", icon: LayoutDashboard, exact: true }];
+  for (const e of events) {
+    const base = `/event-manager/${e.id}`;
+    items.push({ href: base, label: e.name.slice(prefix.length).trim(), icon: CalendarDays, exact: true });
+    if (e.id === current) {
+      items.push(
+        { href: `${base}/checkin`, label: "Check-in", icon: ClipboardCheck, sub: true },
+        { href: `${base}/participants`, label: "Participants", icon: Users, sub: true },
+        { href: `${base}/teams`, label: "Teams", icon: UsersRound, sub: true },
+      );
+    }
+  }
+  return items;
 }
 
 /** Other areas this role may open (switcher at the bottom of the rail). */
@@ -110,9 +132,10 @@ function crumbsFor(pathname: string) {
   }))];
 }
 
-export default function RailFrame({ area, user, children }: { area: Area; user: RailUser; children: React.ReactNode }) {
+export default function RailFrame({ area, user, events, children }: { area: Area; user: RailUser; events?: RailEvent[]; children: React.ReactNode }) {
   const pathname = usePathname();
   const items = itemsFor(area, user, pathname);
+  const railItems = events?.length ? managerRail(events, pathname) : items;
   const others = otherAreas(area, user.role);
   const [open, setOpen] = useState(true);
   const [more, setMore] = useState(false);
@@ -135,10 +158,10 @@ export default function RailFrame({ area, user, children }: { area: Area; user: 
   const overflow = [...items.slice(4)];
 
   return (
-    <div className={`flex min-h-[calc(100dvh-4rem)] bg-[#f6efdf] ${sans.className}`}>
+    <div data-rail className={`flex min-h-dvh bg-[#f6efdf] md:min-h-[calc(100dvh-4rem)] ${sans.className}`}>
       {/* desktop / tablet rail */}
       <aside
-        className="sticky top-16 hidden h-[calc(100dvh-4rem)] shrink-0 flex-col overflow-hidden border-r-[3px] py-3 transition-[width] duration-300 ease-out md:flex"
+        className="sticky top-16 hidden h-[calc(100dvh-4rem)] print:!hidden shrink-0 flex-col overflow-hidden border-r-[3px] py-3 transition-[width] duration-300 ease-out md:flex"
         style={{ width: open ? "15rem" : "5rem", background: INK, borderColor: INK }}
         aria-label={`${AREA_NAME[area]} menu`}
       >
@@ -163,17 +186,18 @@ export default function RailFrame({ area, user, children }: { area: Area; user: 
 
         {/* only the menu scrolls if the screen is very short; brand and footer stay put */}
         <nav className="mt-3 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden px-4 [@media(max-height:760px)]:mt-2 [@media(max-height:620px)]:!mt-1 [@media(max-height:760px)]:gap-0.5">
-          {items.map((it) => {
+          {railItems.filter((it) => open || !events?.length || it.sub || it.href === "/event-manager" || pathname.startsWith(it.href)).map((it) => {
             const active = isActive(it, pathname);
+            const parentOpen = !active && !!events?.length && !it.sub && it.href !== "/event-manager" && pathname.startsWith(it.href + "/");
             const Icon = it.icon;
             return (
-              <Link key={it.href} href={it.href} aria-current={active ? "page" : undefined} className="group relative shrink-0">
+              <Link key={it.href} href={it.href} title={it.label} aria-current={active ? "page" : undefined} className={`group relative shrink-0 ${it.sub && open ? "ml-4" : ""}`}>
                 <span
                   className="flex h-10 items-center gap-3 rounded-xl border-[3px] px-[9px] text-sm font-extrabold transition hover:bg-white/5 [@media(min-height:761px)_and_(max-height:820px)]:h-9 [@media(min-height:681px)_and_(max-height:760px)]:h-8 [@media(max-height:680px)]:h-7 [@media(max-height:680px)]:rounded-lg [@media(max-height:680px)]:text-[13px]"
-                  style={active ? { ...RAYS, borderColor: CREAM, color: INK } : { borderColor: "transparent", color: "rgba(243,232,207,.72)" }}
+                  style={active ? { ...RAYS, borderColor: CREAM, color: INK } : { borderColor: parentOpen ? "rgba(245,201,40,.45)" : "transparent", color: parentOpen ? CREAM : "rgba(243,232,207,.72)" }}
                 >
                   <Icon className="h-5 w-5 shrink-0 [@media(max-height:680px)]:h-4 [@media(max-height:680px)]:w-4" />
-                  <span className={`whitespace-nowrap transition-opacity duration-200 ${open ? "opacity-100" : "opacity-0"}`}>{it.label}</span>
+                  <span className={`min-w-0 truncate whitespace-nowrap transition-opacity duration-200 ${open ? "opacity-100" : "opacity-0"}`}>{it.label}</span>
                 </span>
                 {!open && (
                   <span className="pointer-events-none absolute left-[3.6rem] top-1/2 z-50 -translate-y-1/2 whitespace-nowrap rounded-lg border-2 px-2.5 py-1 text-xs font-extrabold opacity-0 transition group-hover:opacity-100" style={{ background: CREAM, color: INK, borderColor: INK }}>
@@ -219,7 +243,7 @@ export default function RailFrame({ area, user, children }: { area: Area; user: 
 
       {/* content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 border-b-2 bg-[#fbf6ea] px-4 py-2.5 sm:px-6 ${body.className}`} style={{ borderColor: `${INK}22` }}>
+        <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 border-b-2 bg-[#fbf6ea] px-4 py-2.5 sm:px-6 print:hidden ${body.className}`} style={{ borderColor: `${INK}22` }}>
           {parent && (
             <Link href={parent.href} className="inline-flex items-center gap-1.5 rounded-full border-2 bg-white px-3 py-1.5 text-sm font-bold uppercase tracking-wider transition active:scale-95 sm:py-0.5" style={{ borderColor: INK, color: INK, boxShadow: `0 2px 0 ${INK}` }}>
               <ArrowLeft className="h-4 w-4" /> {parent.label}
@@ -241,7 +265,7 @@ export default function RailFrame({ area, user, children }: { area: Area; user: 
       </div>
 
       {/* phone: bottom tabs + More sheet */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 gap-1 border-t-[3px] px-2 pb-[max(.375rem,env(safe-area-inset-bottom))] pt-1.5 md:hidden" style={{ background: INK, borderColor: INK }} aria-label={`${AREA_NAME[area]} tabs`}>
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 print:!hidden gap-1 border-t-[3px] px-2 pb-[max(.375rem,env(safe-area-inset-bottom))] pt-1.5 md:hidden" style={{ background: INK, borderColor: INK }} aria-label={`${AREA_NAME[area]} tabs`}>
         {tabs.map((it) => {
           const active = isActive(it, pathname);
           const Icon = it.icon;
