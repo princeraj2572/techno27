@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { CastStage } from "./cast-stage";
 import { PanelPins } from "./panel-pins";
 import { Abril_Fatface, Barlow_Condensed, Dela_Gothic_One, Lora, Sarpanch, Yatra_One } from "next/font/google";
 
@@ -144,6 +145,7 @@ export function PageShell({ children, footer = true }: { children: ReactNode; fo
       <IndieStyles />
       <PanelPins />
       {children}
+      {footer && <CastStage titleClass={display.className} />}
       {footer && <SiteFooter />}
     </main>
   );
@@ -281,6 +283,8 @@ export function Band({
 }) {
   return (
     <section className={`relative overflow-hidden ${panel ? "panel" : ""} ${BAND_TONES[tone]} ${mandala ? "indie-mandala" : ""} ${halftone ? "indie-halftone" : ""}`}>
+      {/* desi poster-wall texture on every band (faint, blended into the band colour) */}
+      <div aria-hidden className="band-collage pointer-events-none absolute inset-0" />
       {toran && (
         <div
           aria-hidden

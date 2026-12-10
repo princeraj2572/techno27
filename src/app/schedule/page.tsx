@@ -2,6 +2,7 @@ import { SCHEDULE } from "@/data/schedule";
 import { OriginalDeparturesBoard } from "@/components/events/departures-board-original";
 import { TrainStrip } from "@/components/events/train-strip";
 import { Band, PageShell, TicketCta, serif } from "@/components/indie";
+import { DesiWallpaper } from "@/components/indie/desi-wallpaper";
 
 export const metadata = { title: "Schedule | Techno-aiMBiAtion 2027" };
 
@@ -9,7 +10,7 @@ export const metadata = { title: "Schedule | Techno-aiMBiAtion 2027" };
 export default function SchedulePage() {
   return (
     <PageShell>
-      <Band tone="crimson" mandala className="!pt-12">
+      <Band tone="crimson" className="!pt-12" overlay={<DesiWallpaper />}>
         <h1
           className={`text-5xl sm:text-7xl leading-[0.95] text-[#ffd60a] ${serif.className}`}
           style={{ textShadow: "3px 3px 0 #c2410c" }}

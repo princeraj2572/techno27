@@ -4,7 +4,6 @@ import { Marquee } from "@/components/indie";
 import { FEST_START } from "@/data/dummy";
 import { Sparkle, Star } from "./hero-art";
 import { HeroCountdown } from "./hero-countdown";
-import { HeroPhotos } from "./hero-photos";
 import { sans } from "./fonts";
 
 const NOISE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E\")";
@@ -58,9 +57,6 @@ export function Hero() {
           <Link href="/auth/signup" className={`${pill} press text-[#1c1812]`} style={{ background: "linear-gradient(180deg,#ffa63d,#ef5a1c)", boxShadow: pillShadow }}>Register now!</Link>
           <Link href="/events" className={`${pill} press text-[#f3e8cf]`} style={{ background: "linear-gradient(180deg,#178f8c,#0e5b57)", boxShadow: pillShadow }}>Browse events</Link>
         </div>
-
-        {/* last year's photos: behind the logo on desktop, a fanned stack under the buttons on phones */}
-        <HeroPhotos />
 
         {/* countdown to the fest, with the dates under it */}
         <div className="hero-in relative z-10 mt-7" style={{ ...delay(4), fontSize: "clamp(12px, min(1.05vw, 2vh), 19px)" }}>

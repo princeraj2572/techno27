@@ -1,4 +1,5 @@
 import { Band, Marquee, PageShell, TicketCta, ACCENTS, CARD, display, serif } from "@/components/indie";
+import { DesiWallpaper } from "@/components/indie/desi-wallpaper";
 import { PUBLIC_EVENTS } from "@/features/events/data/public-events";
 import { MILESTONES, TESTIMONIALS } from "@/data/dummy";
 import { CountUp, Reveal, TestimonialSlider } from "@/components/indie/motion";
@@ -49,7 +50,7 @@ export default function AboutPage() {
     <PageShell>
       {/* ── COVER: the programme's front page ─────────────────────────── */}
       <section className="relative overflow-hidden border-b-4 border-black bg-[#1a0505] text-[#f5edd8]">
-        <div aria-hidden className="indie-mandala absolute inset-0 opacity-30" />
+        <DesiWallpaper veil={0.82} />
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-6 pb-12 pt-14 sm:px-12 md:grid-cols-[1.1fr_1fr] md:pt-20">
           <div>
             <div className="flex flex-wrap items-center gap-3">
