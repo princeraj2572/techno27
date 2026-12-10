@@ -1,18 +1,29 @@
 "use client";
 import { CARD_UI } from "@/components/indie/gold-poster";
 import { useState } from "react";
+import Image from "next/image";
 import { addTransactionIdAction } from "@/features/payments/payment-actions";
 import type { IPaymentSummary } from "@/features/payments/payment-actions";
 import { AlertTriangle, CheckCircle2, Clock, ExternalLink, X, QrCode, ChevronDown, Users, User } from "lucide-react";
 import { display } from "@/components/indie";
 
-// The 2027 Easebuzz link: paste it here when registration opens. While empty, the page says the link
-// isn't available yet instead of showing a Pay button.
-const EASEBUZZ_URL = "";
+// The 2027 Easebuzz link. Set to "" to hide the Pay button (the page then says the link isn't available yet).
+// The QR in public/images/payment/easebuzz-qr.png points to the same link.
+const EASEBUZZ_URL = "https://smartpay.easebuzz.in/125084/Technorollix2027";
 
 interface Props {
   userEmail: string;
   summary: IPaymentSummary;
+}
+
+// Numbered step title inside the payment window
+function ModalStep({ n, children }: { n: string; children: React.ReactNode }) {
+  return (
+    <p className="flex items-center gap-2.5 text-lg font-bold uppercase tracking-wide">
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center border-2 border-black bg-[#7a1c1c] text-base text-[#f5edd8] ${display.className}`}>{n}</span>
+      {children}
+    </p>
+  );
 }
 
 // Maroon heading that sits directly on the page background
@@ -36,6 +47,15 @@ export default function PaymentClient({ userEmail, summary: initial }: Props) {
   const [success, setSuccess]                       = useState("");
 
   const remaining = Math.max(payableAmount - acknowledgedAmount, 0);
+  const eventCount = initial.eventRows.length;
+  const payButton = (
+    <button
+      onClick={() => setShowModal(true)}
+      className={`h-14 w-full rounded-2xl border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] bg-[#ff6a00] text-xl uppercase tracking-wide text-black hover:bg-[#f5c928] active:translate-y-0 sm:h-16 sm:text-2xl ${display.className} card-lift`}
+    >
+      Pay ₹{remaining}<span className="hidden sm:inline"> via Easebuzz</span>
+    </button>
+  );
   const isCapped = (initial.individualCount + initial.teamCount) >= 4;
 
   const handleSubmit = async () => {
@@ -95,7 +115,7 @@ export default function PaymentClient({ userEmail, summary: initial }: Props) {
               <p className="text-sm font-bold uppercase tracking-widest">Payment not cleared · amount due</p>
               <p className={`text-6xl leading-none tabular-nums ${display.className}`}>₹{remaining}</p>
               <p className="mt-2 text-base font-semibold">
-                Total fee: ₹{payableAmount}
+                {eventCount} event{eventCount !== 1 ? "s" : ""} · Total fee: ₹{payableAmount}
                 {isCapped && (
                   <span className="ml-2 bg-black px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-[#f5c928]">Cap applied</span>
                 )}
@@ -107,6 +127,7 @@ export default function PaymentClient({ userEmail, summary: initial }: Props) {
                 <p className={`text-3xl tabular-nums ${display.className}`}>₹{acknowledgedAmount}</p>
               </div>
             )}
+            {EASEBUZZ_URL && <div className="w-full">{payButton}</div>}
           </div>
         )}
       </div>
@@ -150,7 +171,7 @@ export default function PaymentClient({ userEmail, summary: initial }: Props) {
         </div>
       </div>
 
-      <PaymentGuide userEmail={userEmail} />
+      <PaymentGuide userEmail={userEmail} feesCollapsed />
 
       {/* 5. Pay CTA */}
       {!payClearance && !EASEBUZZ_URL && (
@@ -158,14 +179,7 @@ export default function PaymentClient({ userEmail, summary: initial }: Props) {
           Payment link not available yet. It will appear here when registration opens.
         </p>
       )}
-      {!payClearance && EASEBUZZ_URL && (
-        <button
-          onClick={() => setShowModal(true)}
-          className={`h-16 w-full rounded-2xl border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] bg-[#ff6a00] text-2xl uppercase tracking-wide text-black hover:bg-[#f5c928] active:translate-y-0 ${display.className} card-lift`}
-        >
-          Pay ₹{remaining} via Easebuzz
-        </button>
-      )}
+      {!payClearance && EASEBUZZ_URL && payButton}
 
       {/* 6. Success */}
       {success && (
@@ -218,8 +232,8 @@ export default function PaymentClient({ userEmail, summary: initial }: Props) {
 
       {/* 8. Payment modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label="Complete payment">
-          <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] bg-white text-[#1a0505]">
+        <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/70 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label="Complete payment">
+          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] bg-white text-[#1a0505]">
             <div className="flex items-center justify-between border-b-2 border-black bg-[#7a1c1c] px-5 py-4 text-[#f5edd8]">
               <p className={`text-xl ${display.className}`}>Complete payment</p>
               <button
@@ -231,63 +245,64 @@ export default function PaymentClient({ userEmail, summary: initial }: Props) {
               </button>
             </div>
 
-            <div className="space-y-5 px-5 py-5">
-              <div className="flex items-center justify-between gap-3 border-2 border-black bg-[#f5c928] px-4 py-4 text-black">
-                <div>
-                  <p className="text-sm font-bold uppercase tracking-widest">Pay now</p>
-                  <p className={`text-4xl tabular-nums ${display.className}`}>₹{remaining}</p>
+            <div className="space-y-6 px-5 py-5">
+              {/* Step 1: pay */}
+              <section className="space-y-3">
+                <ModalStep n="1">Pay on Easebuzz</ModalStep>
+                <div className="grid grid-cols-[auto_1fr] border-2 border-black text-black">
+                  <p className="border-b-2 border-black bg-[#f5c928] px-3 py-2 text-xs font-bold uppercase tracking-widest">Amount</p>
+                  <p className={`border-b-2 border-l-2 border-black bg-[#f5c928] px-3 py-1 text-3xl tabular-nums ${display.className}`}>₹{remaining}</p>
+                  <p className="border-b-2 border-black px-3 py-2 text-xs font-bold uppercase tracking-widest">Email</p>
+                  <p className="break-all border-b-2 border-l-2 border-black px-3 py-2 text-sm font-bold">{userEmail}</p>
+                  <p className="px-3 py-2 text-xs font-bold uppercase tracking-widest">Events</p>
+                  <p className="border-l-2 border-black px-3 py-2 text-sm font-bold">
+                    <span className={`mr-1.5 text-xl tabular-nums ${display.className}`}>{eventCount}</span>
+                    mention this on the form
+                  </p>
                 </div>
-                <div className="min-w-0 text-right">
-                  <p className="text-xs font-bold uppercase tracking-widest">Use this email</p>
-                  <p className="truncate text-sm font-bold">{userEmail}</p>
+
+                <div className="flex flex-col items-center gap-4 rounded-xl bg-[#f6efdf] p-4 sm:flex-row">
+                  <Image src="/images/payment/easebuzz-qr.png" alt="Easebuzz payment QR code" width={160} height={160} className="h-40 w-40 shrink-0 border-2 border-black bg-white" />
+                  <div className="w-full space-y-3 text-center sm:text-left">
+                    <p className="flex items-center justify-center gap-1.5 text-base font-bold sm:justify-start"><QrCode className="h-5 w-5" /> Scan with your phone camera</p>
+                    <p className="text-sm text-black/65">On this device? Open the payment page instead:</p>
+                    <a
+                      href={EASEBUZZ_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] bg-[#7a1c1c] text-lg font-bold uppercase tracking-wider text-white hover:bg-[#5a1212] card-lift"
+                    >
+                      Open Easebuzz <ExternalLink className="h-4 w-4" />
+                    </a>
+                  </div>
                 </div>
-              </div>
+              </section>
 
-              <div className="flex items-center gap-3 rounded-xl bg-[#f6efdf] px-3 py-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-black bg-[#f5c928]">
-                  <QrCode className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-base font-bold">Scan QR at venue or pay online</p>
-                  <p className="text-sm text-black/65">Click the button below to open Easebuzz</p>
-                </div>
-              </div>
+              {/* Step 2: transaction ID */}
+              <section className="space-y-3 border-t-2 border-dashed border-black/25 pt-5">
+                <ModalStep n="2">Submit your transaction ID</ModalStep>
+                <p className="text-sm text-black/65">Easebuzz emails it to you after the payment.</p>
+                <input
+                  type="text"
+                  value={txInput}
+                  onChange={(e) => setTxInput(e.target.value)}
+                  placeholder="Paste transaction ID here"
+                  aria-label="Transaction ID"
+                  className="h-12 w-full border-2 border-black bg-white px-3 font-mono text-base text-black placeholder:text-black/40 focus:outline-none focus:ring-4 focus:ring-[#f5c928]"
+                />
 
-              <a
-                href={EASEBUZZ_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] bg-[#7a1c1c] text-lg font-bold uppercase tracking-wider text-white hover:bg-[#5a1212] card-lift"
-              >
-                Open Easebuzz <ExternalLink className="h-4 w-4" />
-              </a>
+                {error && (
+                  <p role="alert" className="border-2 border-black bg-[#ffd0d0] px-3 py-2 text-base font-semibold text-[#6b0010]">{error}</p>
+                )}
 
-              <div className="flex items-center gap-3">
-                <div className="h-px flex-1 bg-black/30" />
-                <span className="text-sm font-bold uppercase tracking-wider text-black/65">then enter your transaction ID</span>
-                <div className="h-px flex-1 bg-black/30" />
-              </div>
-
-              <input
-                type="text"
-                value={txInput}
-                onChange={(e) => setTxInput(e.target.value)}
-                placeholder="Paste transaction ID here"
-                aria-label="Transaction ID"
-                className="h-12 w-full border-2 border-black bg-white px-3 font-mono text-base text-black placeholder:text-black/40 focus:outline-none focus:ring-4 focus:ring-[#f5c928]"
-              />
-
-              {error && (
-                <p role="alert" className="border-2 border-black bg-[#ffd0d0] px-3 py-2 text-base font-semibold text-[#6b0010]">{error}</p>
-              )}
-
-              <button
-                onClick={handleSubmit}
-                disabled={!txInput.trim() || submitting}
-                className="h-12 w-full rounded-2xl border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] bg-[#1f8a3a] text-lg font-bold uppercase tracking-wider text-white hover:bg-[#166b2c] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 card-lift"
-              >
-                {submitting ? "Submitting…" : "Submit transaction ID"}
-              </button>
+                <button
+                  onClick={handleSubmit}
+                  disabled={!txInput.trim() || submitting}
+                  className="h-12 w-full rounded-2xl border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] bg-[#1f8a3a] text-lg font-bold uppercase tracking-wider text-white hover:bg-[#166b2c] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 card-lift"
+                >
+                  {submitting ? "Submitting…" : "Submit transaction ID"}
+                </button>
+              </section>
             </div>
           </div>
         </div>
@@ -299,13 +314,13 @@ export default function PaymentClient({ userEmail, summary: initial }: Props) {
 
 // Fee structure, how to pay and the important note. Shown even before any registration, so people can
 // read the fees while registration is still closed.
-export function PaymentGuide({ userEmail }: { userEmail: string }) {
+export function PaymentGuide({ userEmail, feesCollapsed = false }: { userEmail: string; feesCollapsed?: boolean }) {
   return (
     <>
         {/* 3. Fee structure */}
         <div className="space-y-3">
           <Heading>Fee structure</Heading>
-          <details open className={`${CARD_UI} group overflow-hidden`}>
+          <details open={!feesCollapsed} className={`${CARD_UI} group overflow-hidden`}>
             <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-3 text-left hover:bg-[#f5c928]/40 [&::-webkit-details-marker]:hidden">
               <span className="text-base font-bold uppercase tracking-wide">Registration fee structure</span>
               <ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" />
@@ -348,10 +363,11 @@ export function PaymentGuide({ userEmail }: { userEmail: string }) {
           <div className={`${CARD_UI} px-5 py-5`}>
             <ol className="space-y-4">
               {[
-                { n: "1", text: "Click “Pay” below — it opens the Easebuzz payment page." },
+                { n: "1", text: "Click “Pay” — it opens the Easebuzz payment page. Or scan the QR code in the payment window with your phone." },
                 { n: "2", text: <>Use this email on the payment page: <span className="break-all border-2 border-black bg-[#f5c928] px-2 py-0.5 font-bold text-black">{userEmail}</span></> },
-                { n: "3", text: "After payment, Easebuzz emails you a transaction ID." },
-                { n: "4", text: "Come back here, enter the transaction ID, and submit." },
+                { n: "3", text: "On the payment page, mention the number of events you have registered for." },
+                { n: "4", text: "After payment, Easebuzz emails you a transaction ID." },
+                { n: "5", text: "Come back here, enter the transaction ID, and submit." },
               ].map(({ n, text }) => (
                 <li key={n} className="flex items-start gap-3">
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center border-2 border-black bg-[#7a1c1c] text-lg text-[#f5edd8] ${display.className}`}>
@@ -369,7 +385,8 @@ export function PaymentGuide({ userEmail }: { userEmail: string }) {
             <div>
               <p className="text-lg font-bold uppercase tracking-wide">Important</p>
               <p className="text-base leading-snug">
-                Use the same email as your account on the payment page, and keep your transaction ID safe.
+                Use the same email as your account on the payment page, mention how many events you have registered for,
+                and keep your transaction ID safe.
                 Your payment shows as <strong>Pending</strong> until the admin approves it.
               </p>
             </div>

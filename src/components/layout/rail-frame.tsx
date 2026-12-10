@@ -37,7 +37,9 @@ function itemsFor(area: Area, user: RailUser, pathname: string): Item[] {
         { href: "/dashboard/qr", label: "My QR", short: "QR", icon: QrCode },
       ];
       if (user.role === "EXTERNAL_USER") {
-        items.push({ href: "/dashboard/payment", label: "Payments", icon: CreditCard }, { href: "/dashboard/accommodation", label: "Accommodation", icon: Hotel });
+        // Payments takes the 4th slot (a phone bottom-bar tab); My QR moves under "More"
+        items.splice(3, 0, { href: "/dashboard/payment", label: "Payments", short: "Pay", icon: CreditCard });
+        items.push({ href: "/dashboard/accommodation", label: "Accommodation", icon: Hotel });
       }
       items.push({ href: "/dashboard/help", label: "Help desk", short: "Help", icon: LifeBuoy });
       return items;
