@@ -14,6 +14,7 @@ import { EVENT_THEMES, patternStyle } from "@/features/events/data/event-themes"
 import { CountUp, Reveal, TestimonialSlider } from "@/components/indie/motion";
 import { Intro } from "@/components/indie/intro";
 import { Hero } from "@/components/home/hero";
+import { SideCast } from "@/components/home/side-cast";
 import {
   Band, BlockButton, Marquee, Note, PageShell, Vinyl, display, serif, MandalaSpin, blockHindi,
 } from "@/components/indie";
@@ -99,7 +100,7 @@ export default function HomePage() {
         <Hero />
 
         {/* What's new */}
-        <Band panel tone="crimson" zigzag="#f5c928" mandala>
+        <Band panel tone="crimson" zigzag="#f5c928" mandala overlay={<SideCast left="aunty" />}>
           <div className="grid md:grid-cols-3 gap-10 items-start">
             <div className="md:col-span-2">
               <h2 className={`text-5xl sm:text-6xl text-[#f5c928] leading-[0.95] ${serif.className}`} style={{ textShadow: "3px 3px 0 #5a0010" }}>
@@ -133,6 +134,7 @@ export default function HomePage() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/images/gallery/junoon-2025.jpg" alt="" className="h-full w-full object-cover opacity-60" />
               <div className="absolute inset-0 bg-gradient-to-r from-[#1b0f4a] via-[#1b0f4a]/70 to-[#1b0f4a]/20" />
+              <SideCast right="singer" />
             </div>
           }
         >
@@ -171,7 +173,7 @@ export default function HomePage() {
         </Band>
 
         {/* Events */}
-        <Band panel tone="blue" ghost="Something for every genre" className="!px-0">
+        <Band panel tone="blue" ghost="Something for every genre" className="!px-0" overlay={<SideCast left="robot" right="dancer" />}>
           <div className="px-6 flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-8">
             <div>
               <CutoutTitle latin="Events" hindi="इवेंट्स" />
@@ -197,7 +199,7 @@ export default function HomePage() {
         </Band>
 
         {/* Numbers */}
-        <Band panel tone="cream" overlay={<div aria-hidden className="absolute inset-0 opacity-[0.1]" style={patternStyle("diamonds", "#7a1c1c")} />}>
+        <Band panel tone="cream" overlay={<><div aria-hidden className="absolute inset-0 opacity-[0.1]" style={patternStyle("diamonds", "#7a1c1c")} /><SideCast left="chef" /></>}>
           <div className="relative grid items-center gap-10 pt-6 md:grid-cols-[1.15fr_1fr]">
             <div>
               <p className="text-sm font-bold uppercase tracking-[0.4em] text-[#c8421f]">The fest, by the</p>
@@ -284,12 +286,12 @@ export default function HomePage() {
           </div>
         </section></Reveal>
 
-        <Reveal><Band tone="indigo" mandala>
+        <Reveal><Band tone="indigo" mandala overlay={<SideCast left="saas" right="uncle" />}>
           <h2 className={`text-4xl sm:text-5xl text-center text-[#f5edd8] mb-10 ${serif.className}`}>What people say</h2>
           <TestimonialSlider items={TESTIMONIALS} />
         </Band></Reveal>
 
-        <Reveal><Band tone="crimson" mandala>
+        <Reveal><Band tone="crimson" mandala overlay={<SideCast left="thug" />}>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
               <h2 className={`text-5xl sm:text-6xl text-[#f5c928] leading-none ${serif.className}`} style={{ textShadow: "3px 3px 0 #5a0010" }}>Schedule</h2>
@@ -328,7 +330,7 @@ export default function HomePage() {
           </div>
         </Band></Reveal>
 
-        <Reveal><Band tone="orange" mandala>
+        <Reveal><Band tone="orange" mandala overlay={<SideCast right="nani" />}>
           <h2 className={`text-5xl text-black leading-none mb-8 ${serif.className}`}>How to get in</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
             {STEPS.map((s, i) => (
