@@ -12,7 +12,7 @@ export const designathon: EventData = {
   tagline: "Design that moves people.",
   // Copied exactly from the event's official document.
   about: "Designathon 2026 is an exciting, hands-on design competition that challenges students to transform creative ideas into professional visual communication and interactive digital experiences. Inspired by the skill standards of IndiaSkills Competition, the event focuses on two emerging skill domains:\n27 – Graphic Design Technology\n22 – Digital Interactive Media\n\nThe competition simulates a real-world client assignment in which participants must understand a design brief, develop a creative concept, and deliver a complete campaign across multiple digital and print platforms.\n\nParticipants will work on a common campaign concept and produce three interconnected design deliverables: a print poster, a social media creative set, and an interactive mobile interface.\n\nThe event aims to enhance creativity, visual communication, digital design proficiency, problem-solving abilities, time management, and professional presentation skills.",
-  date: "Feb 17, 2027",
+  date: "Feb 16, 2027",
   time: "11:00 AM",
   venue: "TB-07",
   teamSize: "1–2 members",
