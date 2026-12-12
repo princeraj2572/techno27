@@ -184,7 +184,6 @@ body:has(:is(.intro-overlay, .splash):not(.out)) :is(.hero-in, .hi-pop, .hi-rise
 .ct-up { display: inline-block; animation: ct-up 0.7s var(--land) backwards; }
 @keyframes ct-up { from { transform: translateY(45%); opacity: 0; } }
 .ct-bhai { animation: ct-bhai 0.8s var(--land) 0.1s backwards; }
-.ct-peek { animation: ct-peek 0.7s var(--land) backwards; }
 @keyframes ct-peek { from { transform: translateY(70%); } }
 @keyframes ct-bhai { from { transform: translateX(35%) rotate(8deg); opacity: 0; } }
 .ct-burst { animation: ct-pop 0.6s var(--land) 0.55s backwards; }
@@ -202,7 +201,7 @@ body:has(:is(.intro-overlay, .splash):not(.out)) :is(.hero-in, .hi-pop, .hi-rise
   .ct-guest { animation: ct-peek linear both; animation-timeline: view(); animation-range: entry 0% cover 22%; }
   .ct-title { animation: ct-title ease-out both; animation-timeline: view(); animation-range: entry 0% cover 28%; }
 }
-@media (prefers-reduced-motion: reduce) { .ct-rise, .ct-title, .ct-guest, .ct-sway, .ct-up, .ct-bhai, .ct-peek, .ct-burst, .ct-pop, .ct-orbit, .ct-upright { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ct-rise, .ct-title, .ct-guest, .ct-sway, .ct-up, .ct-bhai, .ct-burst, .ct-pop, .ct-orbit, .ct-upright { animation: none; } }
 
 /* Phones inside a dashboard: no site navbar strip, only its menu button floating top-right (beside the breadcrumbs).
    Opening the menu brings back the full-width panel. */

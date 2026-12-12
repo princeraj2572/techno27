@@ -16,7 +16,7 @@ const THINGS = ["chai", "taxi", "clapperboard", "marigold", "radio", "film-reel"
 export default function ContactPage() {
   return (
     <PageShell>
-      {/* Uncle panics, bhai stands cool while the whole fest spins around him: "Tera bhai sabkuch sambhal lega" */}
+      {/* Bhai stands cool while the whole fest spins around him: "Tera bhai sabkuch sambhal lega" */}
       <section className="ct-open relative overflow-hidden bg-[#3a0714] text-white">
         <DesiWallpaper veil={0.6} />
         <div className="relative mx-auto flex max-w-[100rem] flex-col items-center px-4 pt-8 sm:px-8 lg:h-[calc(100svh-4rem-3.5rem)] lg:max-h-[58rem] lg:min-h-[34rem] lg:flex-row lg:gap-[2vw] lg:pt-0">
@@ -29,11 +29,6 @@ export default function ContactPage() {
                 {["सबकुछ", "संभाल", "लेगा"].map((w, i) => <span key={w} className="ct-up" style={{ animationDelay: `${0.5 + i * 0.1}s` }}>{w}</span>)}
               </span>
             </h1>
-          </div>
-
-          {/* the one who is not handling it: cropped by the truck-art edge, wide screens only */}
-          <div aria-hidden className="absolute bottom-0 left-[24%] hidden h-[34%] lg:block">
-            <Image src="/images/home/side-uncle.webp" alt="" width={718} height={1100} sizes="16vw" className="ct-peek h-[165%] w-auto max-w-none" style={{ animationDelay: ".9s" }} />
           </div>
 
           {/* every size here is a share of this square */}
