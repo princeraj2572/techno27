@@ -1,6 +1,7 @@
 import { connectToDatabase } from "@/lib/mongodb";
 import { IUser, User } from "@/features/users/user.model";
 import { generateParticipantId } from "@/lib/server-utils";
+import { UserError } from "@/lib/user-error";
 
 export interface SignupData {
   email: string;
@@ -38,12 +39,15 @@ export const createUser = async (data: SignupData): Promise<IUser> => {
   const role = isInternal ? "INTERNAL_USER" : "EXTERNAL_USER";
 
   const existing = await User.findOne({ email: normalizedEmail });
-  if (existing) throw new Error("User already exists with this email");
+  if (existing) throw new UserError("An account with this email already exists. Try signing in.");
 
   const participantId = !isInternal ? await generateParticipantId() : undefined;
 
+  // An untouched dropdown arrives as "", which the model rejects as "not one of the options": leave it out.
+  const filled = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== ""));
+
   const newUser = new User({
-    ...data,
+    ...filled,
     email: normalizedEmail,
     role,
     isOutsider: !isInternal,

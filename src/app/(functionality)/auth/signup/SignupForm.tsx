@@ -86,6 +86,9 @@ export default function SignupForm({ email, isInternal }: Props) {
     if (form.password.length < 8) {
       return setError("Password must be at least 8 characters");
     }
+    if (!form.gender) {
+      return setError("Please select your gender");
+    }
     if (!form.department) {
       return setError("Please select a department");
     }
@@ -94,6 +97,13 @@ export default function SignupForm({ email, isInternal }: Props) {
     }
     if (form.branch === "__other" && !form.otherBranch.trim()) {
       return setError("Please enter your branch name");
+    }
+
+    if (!form.year) {
+      return setError("Please select your year of study");
+    }
+    if (!isInternal && !form.accommodationNeeded) {
+      return setError("Please tell us if you need accommodation");
     }
 
     const phoneRegex = /^\d{10}$/;
@@ -106,7 +116,7 @@ export default function SignupForm({ email, isInternal }: Props) {
 
     setLoading(true);
     try {
-      await userSignup({
+      const res = await userSignup({
         email,
         password: form.password,
         fullName: form.fullName,
@@ -126,7 +136,7 @@ export default function SignupForm({ email, isInternal }: Props) {
               enrollmentNumber: form.enrollmentNumber,
               semester: form.semester || undefined,
               section: form.section || undefined,
-              dayScholarOrHosteller: form.dayScholarOrHosteller as "Day Scholar" | "Hosteller" | undefined,
+              dayScholarOrHosteller: (form.dayScholarOrHosteller || undefined) as "Day Scholar" | "Hosteller" | undefined,
             }
           : {
               collegeName: form.collegeName,
@@ -136,10 +146,12 @@ export default function SignupForm({ email, isInternal }: Props) {
             }),
       });
 
+      if (!res.success) return setError(res.error);
+
       router.push("/dashboard");
       router.refresh(); // re-render server components (navbar) with the new session cookie
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Registration failed");
+    } catch {
+      setError("We couldn't reach the server. Check your internet and try again.");
     } finally {
       setLoading(false);
     }

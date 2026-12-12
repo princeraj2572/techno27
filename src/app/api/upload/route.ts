@@ -9,7 +9,7 @@ import { Otp } from "@/features/users/otp.model";
 const MAX_SIZE = 2 * 1024 * 1024; // 2MB
 
 // Profile photos are uploaded during signup, before the account exists. The caller must have passed the
-// emailed signup code for this address within the last 10 minutes (the same proof userSignup requires).
+// emailed signup code for this address within the last hour (the same proof userSignup requires).
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
