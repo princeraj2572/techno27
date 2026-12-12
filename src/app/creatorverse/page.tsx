@@ -10,7 +10,11 @@ const COMMUNITY = [
   { name: "Facebook", text: "Fest updates, photo drops and announcements.", cta: "Follow", href: "https://www.facebook.com/share/15rh7M4fp4/", Icon: FaFacebookF, bg: "bg-[#3b82f6]" },
 ];
 
-export const metadata = { title: "Creatorverse | Techno-aiMBiAtion 2027" };
+export const metadata = {
+  title: "Creatorverse | Techno-aiMBiAtion 2027",
+  description: "Creatorverse at Techno-aiMBiAtion 2027, O.P. Jindal University, Raigarh.",
+  robots: { index: false }, // sample content: remove this line (and add the page to sitemap.ts) once it is real
+};
 
 // PLACEHOLDER programme — replace with the real Creatorverse steps and perks.
 const STEPS = [

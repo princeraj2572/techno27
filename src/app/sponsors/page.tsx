@@ -7,7 +7,11 @@ import { CountUp, Reveal } from "@/components/indie/motion";
 import { NimbuMirch } from "@/components/indie/nimbu-mirch";
 import { Band, BlockButton, Marquee, PageShell, devanagari, display, serif } from "@/components/indie";
 
-export const metadata = { title: "Sponsors | Techno-aiMBiAtion 2027" };
+export const metadata = {
+  title: "Sponsors | Techno-aiMBiAtion 2027",
+  description: "Partner with Techno-aiMBiAtion 2027, the annual fest of O.P. Jindal University, Raigarh.",
+  robots: { index: false }, // sample content: remove this line (and add the page to sitemap.ts) once it is real
+};
 
 // Optional wide picture for the header, e.g. "/images/sponsors-banner.jpg" (~1600 x 600)
 const SPONSORS_BANNER: string | undefined = "/images/banners/sponsors.jpg";

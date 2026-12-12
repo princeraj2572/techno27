@@ -4,7 +4,10 @@ import { TrainStrip } from "@/components/events/train-strip";
 import { Band, PageShell, TicketCta, serif } from "@/components/indie";
 import { DesiWallpaper } from "@/components/indie/desi-wallpaper";
 
-export const metadata = { title: "Schedule | Techno-aiMBiAtion 2027" };
+export const metadata = {
+  title: "Schedule | Techno-aiMBiAtion 2027",
+  description: "Day-by-day schedule of Techno-aiMBiAtion 2027, 16–18 February at O.P. Jindal University, Raigarh, with the time and venue of every event.",
+};
 
 // The original schedule design (dark departures board, train strip) on the home Schedule section's crimson band, with the official timetable.
 export default function SchedulePage() {

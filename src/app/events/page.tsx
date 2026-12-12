@@ -15,7 +15,10 @@ import { CULTURES } from "@/components/indie/culture-art";
 import { Postmark, Stamp } from "@/components/indie/stamp";
 import { Band, BlockButton, Marquee, PageShell, TicketCta, display, serif } from "@/components/indie";
 
-export const metadata = { title: "Events | Techno-aiMBiAtion 2027" };
+export const metadata = {
+  title: "Events | Techno-aiMBiAtion 2027",
+  description: "All 16 events at Techno-aiMBiAtion 2027, OPJU Raigarh: coding, robotics, dance, fashion, quizzes, cooking, gaming and more. See dates, venues, rules and prizes.",
+};
 
 export default async function EventsPage({ searchParams }: { searchParams: Promise<{ cat?: string }> }) {
   const { cat } = await searchParams;
