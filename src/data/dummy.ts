@@ -95,7 +95,7 @@ export interface Department {
 
 // Source: official Techno-aiMBiAtion 2027 Organizing Team list (student team only).
 const ph = (d: string) => `+91 ${d.slice(0, 5)} ${d.slice(5)}`;
-// People with a photo in public/images/team/<slug>.jpg (800 x 1000)
+// People with a photo: public/images/team/<slug>.jpg, cut out and sized to one face size in team/cut/<slug>.webp (570 x 732)
 const PHOTOS = new Set([
   "aaditya-soni", "anirudh-gautam", "anisha-sudhir-vikhar", "ankit-sahu", "ankita-verma",
   "ansh-arpan-bagh", "arjun-tiwari", "aryan-mishra", "bhoomika-agrawal", "chandrashakar-jaiswal",
@@ -112,7 +112,7 @@ const PHOTOS = new Set([
 ]);
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, "-");
 const P = (role: string) => (name: string, phone: string): [TeamMember, string] =>
-  [{ name, phone: ph(phone), photo: PHOTOS.has(slug(name)) ? `/images/team/${slug(name)}.jpg` : undefined }, role];
+  [{ name, phone: ph(phone), photo: PHOTOS.has(slug(name)) ? `/images/team/cut/${slug(name)}.webp` : undefined }, role];
 const conv = P("Convener"), team = P("Co-Convener");
 
 export const DEPARTMENTS: Department[] = [
@@ -396,17 +396,15 @@ export const DEPT_FLAVOR: Record<string, DeptFlavor> = {
 // Poster colour families, cycled across the departments.
 export interface PosterPalette {
   main: string; // ground
-  ray: string; // the sun rays on it
-  title: string; // big lettering
-  edge: string; // outline around the lettering
-  ink: string; // small text straight on the ground
-  chip: string; // slogan strip and photo rings
-  chipInk: string;
+  ink: string; // text on it
+  title: string; // the Hindi title and the closing line
+  edge: string; // painted edge on the title
+  blocks: string[]; // the colour behind each person
 }
 export const POSTER_PALETTES: PosterPalette[] = [
-  { main: "#d1006c", ray: "#b8005f", title: "#ffe100", edge: "#1b1464", ink: "#ffffff", chip: "#ffe100", chipInk: "#1b1464" },
-  { main: "#ffd400", ray: "#ffc300", title: "#d4003c", edge: "#ffffff", ink: "#1b1464", chip: "#d4003c", chipInk: "#ffffff" },
-  { main: "#1247d8", ray: "#0d3abb", title: "#ffffff", edge: "#d1006c", ink: "#ffffff", chip: "#ffe100", chipInk: "#1b1464" },
-  { main: "#ff7a00", ray: "#ff6a00", title: "#ffffff", edge: "#1b1464", ink: "#1b1464", chip: "#ffe100", chipInk: "#1b1464" },
-  { main: "#00796f", ray: "#006a62", title: "#ffe100", edge: "#0b2b2a", ink: "#ffffff", chip: "#ffe100", chipInk: "#1b1464" },
+  { main: "#ffb000", ink: "#200d2b", title: "#c21f12", edge: "#fff4dc", blocks: ["#e4311f", "#00857c", "#ff7fae", "#2b45d4"] },
+  { main: "#00766b", ink: "#ffffff", title: "#ffc93d", edge: "#e4311f", blocks: ["#ff7fae", "#ffb000", "#e4311f", "#a9dccb"] },
+  { main: "#ff8fb5", ink: "#200d2b", title: "#fff4dc", edge: "#c21f12", blocks: ["#2b45d4", "#e4311f", "#ffb000", "#00857c"] },
+  { main: "#2b45d4", ink: "#ffffff", title: "#ffc93d", edge: "#ff4f8b", blocks: ["#ffb000", "#ff7fae", "#19b3a3", "#e4311f"] },
+  { main: "#cf2415", ink: "#ffffff", title: "#fff4dc", edge: "#ffb000", blocks: ["#ffb000", "#ff9fc0", "#19a394", "#ffd9c7"] },
 ];

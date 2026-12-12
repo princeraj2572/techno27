@@ -14,7 +14,6 @@ export function DeptNav({ items }: { items: { id: string; name: string }[] }) {
     const onScroll = () => {
       const line = window.innerHeight * 0.3;
       let cur: string | null = null;
-      // looked up each time: the calendar swaps its anchors when switching between phone and desktop layouts
       for (const { id } of items) { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top <= line) cur = id; }
       setActive(cur);
       if (!cur) setOpen(false);
@@ -46,7 +45,7 @@ export function DeptNav({ items }: { items: { id: string; name: string }[] }) {
           id="dept-panel"
           role="dialog"
           aria-label="Departments"
-          className="max-h-[60vh] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto border-4 border-white bg-[#1b1464] p-2 shadow-[0_10px_24px_rgba(27,20,100,.35)]"
+          className="max-h-[60vh] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl bg-[#200d2b] p-2 shadow-[0_12px_30px_rgba(0,0,0,.4)]"
         >
           <ul>
             {items.map(({ id, name }, i) => (
@@ -55,7 +54,7 @@ export function DeptNav({ items }: { items: { id: string; name: string }[] }) {
                   href={`#${id}`}
                   onClick={() => setOpen(false)}
                   aria-current={active === id ? "true" : undefined}
-                  className={`flex gap-2 px-3 py-2 text-sm font-bold leading-snug transition ${active === id ? "bg-[#ffe100] text-[#1b1464]" : "text-white hover:bg-white/10"}`}
+                  className={`flex gap-2 px-3 py-2 text-sm font-bold leading-snug transition ${active === id ? "rounded-lg bg-[#ffb000] text-[#200d2b]" : "rounded-lg text-white hover:bg-white/10"}`}
                 >
                   <span className="w-5 shrink-0 tabular-nums opacity-60">{String(i + 1).padStart(2, "0")}</span>
                   {name}
@@ -71,7 +70,7 @@ export function DeptNav({ items }: { items: { id: string; name: string }[] }) {
         aria-expanded={open}
         aria-controls="dept-panel"
         tabIndex={current ? 0 : -1}
-        className="flex max-w-[min(20rem,calc(100vw-2rem))] items-center gap-2 border-4 border-white bg-[#1b1464] px-4 py-2 text-left text-base font-bold text-[#ffe100] shadow-[0_6px_16px_rgba(27,20,100,.35)] transition hover:-translate-y-0.5"
+        className="flex max-w-[min(20rem,calc(100vw-2rem))] items-center gap-2 rounded-full bg-[#200d2b] px-5 py-3 text-left text-base font-bold text-white shadow-[0_8px_20px_rgba(0,0,0,.35)] transition hover:-translate-y-0.5"
       >
         <span className="shrink-0 tabular-nums opacity-60">{String(index + 1).padStart(2, "0")}/{items.length}</span>
         <span className="truncate">{current?.name}</span>
