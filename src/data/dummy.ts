@@ -395,19 +395,18 @@ export const DEPT_FLAVOR: Record<string, DeptFlavor> = {
 
 // Poster colour families, cycled across the departments.
 export interface PosterPalette {
-  main: string; // frame / background
-  accent: string; // arched banner
-  line: string; // thin inner line, dots
-  ink: string; // body text on main
-  bannerInk: string;
-  bannerShadow: string;
-  sky: string; // oval backdrop
-  shape: string; // oval geometric shape
+  main: string; // ground
+  ray: string; // the sun rays on it
+  title: string; // big lettering
+  edge: string; // outline around the lettering
+  ink: string; // small text straight on the ground
+  chip: string; // slogan strip and photo rings
+  chipInk: string;
 }
 export const POSTER_PALETTES: PosterPalette[] = [
-  { main: "#5b2a8c", accent: "#e8479a", line: "#ffd9ee", ink: "#fff0f7", bannerInk: "#ffd9ee", bannerShadow: "#5b2a8c", sky: "#33c4ea", shape: "#ffd23a" },
-  { main: "#0e5b57", accent: "#ffb800", line: "#ffe9a8", ink: "#fff6d8", bannerInk: "#0a3f3c", bannerShadow: "#fff1b8", sky: "#ff7a59", shape: "#f7e6b0" },
-  { main: "#8a1020", accent: "#ff7a1a", line: "#ffd9a8", ink: "#fff0dc", bannerInk: "#fff0dc", bannerShadow: "#8a1020", sky: "#ffd23a", shape: "#2aa6a0" },
-  { main: "#1d3a8a", accent: "#ff2d8a", line: "#ffd0e6", ink: "#fff0f7", bannerInk: "#fff0f7", bannerShadow: "#1d3a8a", sky: "#7fe0d0", shape: "#ffd23a" },
-  { main: "#1f6b3a", accent: "#ffd23a", line: "#fff0a8", ink: "#fffbe0", bannerInk: "#14502b", bannerShadow: "#fff7b0", sky: "#ff8fb5", shape: "#ff6a00" },
+  { main: "#d1006c", ray: "#b8005f", title: "#ffe100", edge: "#1b1464", ink: "#ffffff", chip: "#ffe100", chipInk: "#1b1464" },
+  { main: "#ffd400", ray: "#ffc300", title: "#d4003c", edge: "#ffffff", ink: "#1b1464", chip: "#d4003c", chipInk: "#ffffff" },
+  { main: "#1247d8", ray: "#0d3abb", title: "#ffffff", edge: "#d1006c", ink: "#ffffff", chip: "#ffe100", chipInk: "#1b1464" },
+  { main: "#ff7a00", ray: "#ff6a00", title: "#ffffff", edge: "#1b1464", ink: "#1b1464", chip: "#ffe100", chipInk: "#1b1464" },
+  { main: "#00796f", ray: "#006a62", title: "#ffe100", edge: "#0b2b2a", ink: "#ffffff", chip: "#ffe100", chipInk: "#1b1464" },
 ];
