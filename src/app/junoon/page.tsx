@@ -1,188 +1,162 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Marquee, PageShell, body, devanagari, display, serif } from "@/components/indie";
-import { Reveal } from "@/components/indie/motion";
+import { Albert_Sans, Bodoni_Moda } from "next/font/google";
+import { PageShell, devanagari } from "@/components/indie";
 import { JUNOON_NIGHTS } from "@/data/dummy";
 
-export const metadata = { title: "Junoon '27 | Techno-aiMBiAtion 2027" };
+const NIGHT = JUNOON_NIGHTS[0];
 
-// Mood photography (AI-generated stand-ins, no real artists): one per night.
-const NIGHT_PHOTOS = ["/images/junoon/night-1.jpg", "/images/junoon/night-2.jpg", "/images/junoon/night-3.jpg"];
-const NIGHT_COLORS = ["#f5c928", "#ff2d8a", "#ff6a00"];
+export const metadata = {
+  title: "Junoon '27: guess who | Techno-aiMBiAtion 2027",
+  description: `A celebrity artist plays Junoon '27 on ${NIGHT.date}, ${NIGHT.time}, at the ${NIGHT.venue}, OPJU Raigarh. The name is still a secret.`,
+};
 
-// Stage lights over the hero photo: [left %, colour, sweep s, delay s, direction]
-const BEAMS: [number, string, number, number, 1 | -1][] = [
-  [12, "#ff2d8a", 7, 0, 1],
-  [38, "#f5c928", 9, -2, -1],
-  [64, "#7c3aed", 8, -1, 1],
-  [88, "#ff6a00", 10, -3, -1],
+const ballad = Bodoni_Moda({ weight: ["500"], style: ["italic"], subsets: ["latin"] });
+const sans = Albert_Sans({ weight: ["400", "600"], subsets: ["latin"] });
+
+const PAST = [
+  { src: "/images/gallery/rishi-singh-crowd.jpg", who: "Rishi Singh", year: "2026" },
+  { src: "/images/gallery/vaibhav-gupta.jpg", who: "Vaibhav Gupta", year: "2025" },
+  { src: "/images/gallery/celebrity-night-2024.jpg", who: "Pawandeep and Arunita", year: "2024" },
 ];
 
-const EQ = Array.from({ length: 56 }, (_, i) => ({ dur: 0.7 + ((i * 37) % 9) / 10, delay: -((i * 53) % 13) / 10, h: 40 + ((i * 29) % 60) }));
-
-
+// The opening runs once: dark stage, violet light, then a figure steps into it while "Junoon '27" is written.
+// The front light never comes up. Keyframes only hold the "from" state, so reduced motion shows the finished picture.
 const CSS = `
-  .jn-kb { animation: jn-kb 24s ease-in-out infinite alternate; }
-  @keyframes jn-kb { from { transform: scale(1); } to { transform: scale(1.08) translateY(-1%); } }
-  .jn-beam { position: absolute; top: -8%; width: 30vw; max-width: 460px; height: 110%; transform-origin: 50% 0; mix-blend-mode: screen; opacity: .5; will-change: transform;
-    clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%);
-    animation: jn-sweep var(--dur) cubic-bezier(0.77, 0, 0.175, 1) var(--delay) infinite alternate; }
-  @keyframes jn-sweep { from { transform: translateX(-50%) rotate(calc(var(--dir) * -20deg)); } to { transform: translateX(-50%) rotate(calc(var(--dir) * 20deg)); } }
-  .jn-eq { transform-origin: 50% 100%; animation: jn-eq var(--dur) ease-in-out var(--delay) infinite alternate; }
-  @keyframes jn-eq { from { transform: scaleY(.15); } to { transform: scaleY(1); } }
-  /* Neon-sign logotype: tubes are a white core with pink glow; the sign flickers gently now and then (opacity only). */
-  .jn-neon { color: #fff4fa; -webkit-text-stroke: 1px #ffd1ea;
-    text-shadow: 0 0 4px #fff, 0 0 12px #ff2d8a, 0 0 28px #ff2d8a, 0 0 56px #ff2d8a, 0 0 90px rgba(255,45,138,.6);
-    animation: jn-flicker 7s linear infinite; }
-  @keyframes jn-flicker { 0%, 3%, 5%, 61%, 63%, 100% { opacity: 1; } 4% { opacity: .55; } 62% { opacity: .75; } }
-  .jn-hindi { background: linear-gradient(180deg, #fff2b8, #f5c928 50%, #e08a00); -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 0 22px rgba(245,201,40,.45)); }
-  .jn-ring { animation: jn-ring 18s linear infinite; }
-  @keyframes jn-ring { to { transform: rotate(360deg); } }
-  .jn-holo { background: conic-gradient(from var(--a, 0deg), #ff2d8a, #f5c928, #3b82f6, #7c3aed, #ff2d8a); animation: jn-holo 8s linear infinite; }
-  @property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-  @keyframes jn-holo { to { --a: 360deg; } }
-  .jn-card img { transition: transform .6s cubic-bezier(0.23, 1, 0.32, 1); }
-  @media (hover: hover) and (pointer: fine) { .jn-card:hover img { transform: scale(1.06); } }
-  @media (prefers-reduced-motion: reduce) {
-    .jn-kb, .jn-beam, .jn-eq, .jn-holo, .jn-neon, .jn-ring { animation: none; }
-    .jn-beam { transform: translateX(-50%) rotate(calc(var(--dir) * 10deg)); }
-  }
+  .jn-page { --out: cubic-bezier(0.23, 1, 0.32, 1); --in-out: cubic-bezier(0.77, 0, 0.175, 1); }
+  .jn-push { transform-origin: 72% 30%; animation: jn-push 3.6s var(--out) both; }
+  @keyframes jn-push { from { transform: scale(1.09); } }
+  .jn-dark { opacity: 0; animation: jn-dark 1.8s ease .2s backwards; }
+  @keyframes jn-dark { from { opacity: 1; } }
+  .jn-figure { animation: jn-figure 2s var(--out) .9s backwards; }
+  @keyframes jn-figure { from { opacity: 0; transform: translateX(5%); } }
+  .jn-write { display: block; clip-path: inset(-30% -12% -40% -6%); animation: jn-write 1.3s var(--in-out) both; }
+  @keyframes jn-write { from { clip-path: inset(-30% 106% -40% -6%); } }
+  .jn-in { animation: jn-in .8s var(--out) both; }
+  @keyframes jn-in { from { opacity: 0; transform: translateY(14px); } }
+  /* soft light cones hung from the top of the stage */
+  .jn-beam { position: absolute; top: -12%; width: 90vh; height: 125%; margin-left: -45vh; transform-origin: 50% 0; mix-blend-mode: screen;
+    background: conic-gradient(from 168deg at 50% 0, transparent, var(--c) 12deg, transparent 24deg);
+    -webkit-mask-image: linear-gradient(#000, transparent 88%); mask-image: linear-gradient(#000, transparent 88%);
+    rotate: var(--r); animation: jn-in-beam 1.6s ease var(--d) backwards, jn-drift var(--t) ease-in-out infinite alternate; }
+  @keyframes jn-in-beam { from { opacity: 0; } }
+  @keyframes jn-drift { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+  .jn-page a:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+  @media (prefers-reduced-motion: reduce) { .jn-push, .jn-dark, .jn-figure, .jn-write, .jn-in, .jn-beam { animation: none; } }
 `;
 
+// [left, colour, resting angle, fade-in delay, drift time]
+const BEAMS: [string, string, string, string, string][] = [
+  ["12%", "rgba(190,90,255,.55)", "-14deg", ".5s", "11s"],
+  ["44%", "rgba(255,120,235,.42)", "9deg", ".8s", "14s"],
+  ["74%", "rgba(225,150,255,.6)", "2deg", "1.1s", "12s"],
+];
+const delay = (s: number) => ({ animationDelay: `${s}s` });
+
+// Both layers share this box, so the figure stands in the right place on the stage.
+const STAGE = "object-cover object-[94%_0%] lg:object-right-top";
 
 export default function JunoonPage() {
   return (
     <PageShell>
       <style>{CSS}</style>
-
-      {/* date / venue ticker, like real festival sites */}
-      <Marquee className="bg-[#f5c928] text-black font-bold uppercase tracking-[0.25em] text-sm py-1.5" text={`Junoon '27 ✦ ${JUNOON_NIGHTS[0].title} ✦ ${JUNOON_NIGHTS[0].date} · ${JUNOON_NIGHTS[0].time} ✦ ${JUNOON_NIGHTS[0].venue}, OPJU Raigarh ✦ Techno-aiMBiAtion 2027 ✦ `} speed={40} />
-
-      {/* ---------- Hero: the crowd ---------- */}
-      <section className="relative isolate flex min-h-[calc(100svh-6rem)] items-end overflow-hidden bg-black">
-        <Image src="/images/junoon/hero.jpg" alt="" fill priority sizes="100vw" className="jn-kb object-cover object-center" />
-        <div aria-hidden className="absolute inset-0">
-          {BEAMS.map(([left, color, dur, delay, dir]) => (
-            <div key={left} className="jn-beam" style={{ left: `${left}%`, background: `linear-gradient(180deg, ${color}aa 0%, ${color}22 50%, transparent 85%)`, ["--dur" as string]: `${dur}s`, ["--delay" as string]: `${delay}s`, ["--dir" as string]: dir }} />
-          ))}
-        </div>
-        <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.55)_0%,rgba(0,0,0,.1)_35%,rgba(0,0,0,.55)_70%,#05030a_100%)]" />
-
-        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
-          <p className="text-xs font-bold uppercase tracking-[0.5em] text-[#f5edd8]/80 sm:text-sm">Techno-aiMBiAtion &apos;27 presents</p>
-          <h1 className="relative mt-4 mb-8 inline-block pr-20 sm:mb-10 sm:pr-40" aria-label="Junoon '27">
-            {/* Devanagari in gold behind, neon English on top */}
-            <span aria-hidden className={`jn-hindi absolute -bottom-[0.45em] right-16 z-10 -rotate-6 select-none text-[10vw] leading-none sm:right-36 sm:text-[5.5rem] ${devanagari.className}`}>जुनून</span>
-            <span aria-hidden className={`jn-neon relative block text-[19vw] font-bold uppercase leading-[0.8] tracking-[0.04em] sm:text-[11rem] ${body.className}`}>Junoon</span>
-            {/* '27 badge with circling text */}
-            <span aria-hidden className="absolute right-0 top-1/2 h-20 w-20 -translate-y-1/2 sm:h-36 sm:w-36">
-              <svg viewBox="0 0 100 100" className="jn-ring absolute inset-0 h-full w-full">
-                <defs><path id="jn-ring-path" d="M50 50 m-40 0 a40 40 0 1 1 80 0 a40 40 0 1 1 -80 0" /></defs>
-                <text fill="#f5c928" fontSize="9.5" fontWeight="700" letterSpacing="2.4"><textPath href="#jn-ring-path">LIVE · LOUD · UNFORGETTABLE ·</textPath></text>
-              </svg>
-              <span className={`absolute inset-[22%] flex items-center justify-center rounded-full border-2 border-[#f5c928] bg-black/60 text-2xl text-[#f5c928] sm:text-4xl ${serif.className}`}>&apos;27</span>
-            </span>
-          </h1>
-          <div className="mt-6 flex flex-wrap items-end justify-between gap-6">
-            <p className="max-w-xl text-xl font-semibold leading-snug text-[#f5edd8] sm:text-2xl">
-              One night. One stage. The lights drop, the bass hits and the whole campus sings back.
+      <div className={`jn-page ${sans.className}`}>
+        {/* ---------- Someone is on stage ---------- */}
+        <section className="relative isolate overflow-hidden bg-[#1c0638] text-white lg:flex lg:min-h-[min(calc(100svh-4rem),60rem)] lg:items-end">
+          <div className="relative h-[118vw] max-h-[44rem] w-full overflow-hidden lg:absolute lg:inset-0 lg:h-auto lg:max-h-none">
+            <div className="jn-push absolute inset-0">
+              <Image src="/images/junoon/teaser-stage.webp" alt="" fill priority sizes="(min-width: 1024px) 100vw, 220vw" className={STAGE} />
+            </div>
+            <div aria-hidden className="absolute inset-0">
+              {BEAMS.map(([left, c, r, d, t]) => (
+                <span key={left} className="jn-beam" style={{ left, ["--c" as string]: c, ["--r" as string]: r, ["--d" as string]: d, ["--t" as string]: t }} />
+              ))}
+            </div>
+            <div aria-hidden className="jn-dark absolute inset-0 bg-[#0b0218]" />
+            <div className="jn-push absolute inset-0">
+              <Image src="/images/junoon/teaser-figure.webp" alt="The dark outline of a singer holding up a microphone against violet stage light" fill priority sizes="(min-width: 1024px) 100vw, 220vw" className={`jn-figure ${STAGE}`} />
+            </div>
+            <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,transparent_62%,#1c0638_98%)]" />
+          </div>
+          <div className="relative mx-auto -mt-[34vw] w-full max-w-[90rem] px-5 pb-12 sm:px-8 lg:mt-0 lg:px-14 lg:pb-14">
+            <h1 className={`text-[25vw] leading-[0.88] tracking-[-0.02em] lg:text-[min(15vw,15.5rem,27svh)] ${ballad.className}`}>
+              <span className="jn-write" style={delay(1.2)}>Junoon </span>
+              <span className="jn-write text-[#f3a6ff]" style={delay(1.6)}>&apos;27</span>
+            </h1>
+            <p style={delay(2)} className={`jn-in mt-6 text-4xl leading-tight sm:text-5xl lg:mt-8 ${ballad.className}`}>Who is holding the mic?</p>
+            <p style={delay(2.1)} className="jn-in mt-4 text-lg leading-snug sm:text-2xl">
+              Live at the {NIGHT.venue}, OPJU Raigarh
+              <br />
+              <span className="font-semibold">Thursday 18 February 2027, {NIGHT.time}</span>
             </p>
-            <div className="flex flex-wrap gap-3">
-              <Link href="/auth/signup" className="border-2 border-black bg-[#f5c928] px-7 py-3 text-lg font-bold uppercase tracking-widest text-black shadow-[0_0_30px_rgba(245,201,40,.45),4px_4px_0_0_#000] transition-transform hover:-translate-y-0.5">Get your pass</Link>
-              <a href="#lineup" className="border-2 border-[#f5edd8]/70 bg-black/30 px-7 py-3 text-lg font-bold uppercase tracking-widest text-[#f5edd8] backdrop-blur-sm transition-colors hover:border-[#f5c928] hover:text-[#f5c928]">Lineup ↓</a>
-            </div>
+            <Link href="/auth/signup" style={delay(2.2)} className="jn-in mt-7 inline-block rounded-full bg-white px-8 py-3.5 text-lg font-semibold text-[#1c0638] transition-colors hover:bg-[#f3c6ff]">
+              Register for the fest
+            </Link>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ---------- Equalizer ---------- */}
-      <div aria-hidden className="flex h-14 items-end gap-[3px] overflow-hidden bg-[#05030a] px-1">
-        {EQ.map((b, i) => (
-          <span key={i} className="jn-eq flex-1 rounded-t-sm" style={{ height: `${b.h}%`, background: "linear-gradient(0deg, #ff2d8a, #f5c928)", ["--dur" as string]: `${b.dur}s`, ["--delay" as string]: `${b.delay}s` }} />
-        ))}
-      </div>
-
-      {/* ---------- Poster lineup (day columns, headliner on top) ---------- */}
-      <section id="lineup" className="relative scroll-mt-20 overflow-hidden bg-[#0a0612] py-20">
-        <div aria-hidden className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "radial-gradient(#f5edd8 1px, transparent 1px)", backgroundSize: "6px 6px" }} />
-        <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
-          <Reveal>
-            <div className="text-center">
-              <p className="text-sm font-bold uppercase tracking-[0.5em] text-[#ff2d8a]">Live on the main stage</p>
-              <h2 className={`mt-2 text-6xl leading-none text-transparent sm:text-8xl ${display.className}`} style={{ WebkitTextStroke: "2px #f5c928" }}>The Lineup</h2>
-            </div>
-          </Reveal>
-
-          <div className="mx-auto mt-14 max-w-xl">
-            {JUNOON_NIGHTS.map((night, i) => (
-              <Reveal key={night.n}>
-                <div className={`text-center md:px-6 ${body.className}`}>
-                  <span className="inline-block px-3 py-1 text-sm font-bold uppercase tracking-[0.3em] text-black" style={{ background: NIGHT_COLORS[i] }}>
-                    Night {night.n}
-                  </span>
-                  {/* The artist is not announced yet. */}
-                  <p className="mt-5 text-5xl font-bold uppercase leading-[0.9] text-[#f5edd8] lg:text-6xl">Artist revealing soon</p>
-                  <p className="mt-2 text-sm font-bold uppercase tracking-[0.3em]" style={{ color: NIGHT_COLORS[i] }}>Stay tuned</p>
-                  <div className="mx-auto my-5 h-px w-16 bg-[#f5edd8]/25" />
-                  <p className="mt-4 text-sm font-bold uppercase tracking-[0.3em] text-[#f5edd8]/70">{night.date} · {night.time} · {night.venue}</p>
-                </div>
-              </Reveal>
-            ))}
+        {/* ---------- The secret ---------- */}
+        <section className="bg-[#9db4da] py-16 text-[#1c0638] sm:py-24">
+          <div className="mx-auto grid max-w-[90rem] gap-8 px-5 sm:px-8 lg:grid-cols-[minmax(0,8fr)_minmax(0,5fr)] lg:items-end lg:gap-16 lg:px-14">
+            <h2 className={`text-5xl leading-[1.02] sm:text-8xl ${ballad.className}`}>We know. You don&apos;t. Not yet.</h2>
+            <p className="max-w-xl text-xl leading-relaxed">
+              One artist closes Techno-aiMBiAtion this year. The name stays secret until the reveal, and this page will have it. Until then, all you get is the outline.
+            </p>
           </div>
-          <p className="mt-14 text-center text-xs uppercase tracking-widest text-white/40">The artist will be revealed soon. Follow us so you don’t miss it.</p>
-        </div>
-      </section>
+        </section>
 
-      {/* ---------- Crossed tapes ---------- */}
-      <div aria-hidden className="relative h-40 overflow-hidden bg-[#05030a]">
-        <Marquee className="absolute left-[-5%] top-12 w-[110%] -rotate-3 border-black bg-[#f5edd8] py-2 text-lg font-bold uppercase tracking-[0.3em] text-black" text="Live ● Loud ● Unforgettable ● Junoon '27 ● " speed={40} />
-        <Marquee className="absolute left-[-5%] top-16 w-[110%] rotate-3 border-black bg-[#ff2d8a] py-2 text-lg font-bold uppercase tracking-[0.3em] text-black" text="One night ● One stage ● University Playground ● " speed={50} reverse />
-      </div>
-
-      {/* ---------- The nights (photo cards) ---------- */}
-      <section className="bg-[#05030a] pb-20">
-        <div className="mx-auto grid max-w-md gap-6 px-4 sm:px-6">
-          {JUNOON_NIGHTS.map((n, i) => (
-            <Reveal key={n.n}>
-              <article className="jn-card group relative aspect-[4/5] overflow-hidden rounded-2xl border border-white/10 bg-black">
-                <Image src={NIGHT_PHOTOS[i]} alt={`${n.title} mood`} fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover" />
-                <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.35)_0%,transparent_30%,rgba(0,0,0,.85)_75%,#000_100%)]" />
-                <span className={`absolute left-5 top-4 text-6xl leading-none text-white/90 ${display.className}`} style={{ textShadow: `0 0 24px ${NIGHT_COLORS[i]}` }}>{n.n}</span>
-                <div className="absolute inset-x-0 bottom-0 p-5">
-                  <p className="text-xs font-bold uppercase tracking-[0.35em]" style={{ color: NIGHT_COLORS[i] }}>{n.title}</p>
-                  <p className={`mt-1 text-3xl leading-tight text-white ${serif.className}`}>Revealing soon</p>
-                  <p className="mt-1 text-base text-white/75">{n.desc}</p>
-                  <p className="mt-3 border-t border-white/15 pt-3 text-xs font-bold uppercase tracking-widest text-white/80">{n.date} · {n.time} · {n.venue}</p>
-                </div>
-              </article>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      {/* ---------- All-access pass ---------- */}
-      <section className="relative overflow-hidden bg-[#05030a] pb-20">
-        <div aria-hidden className="absolute inset-0" style={{ background: "radial-gradient(circle at 50% 40%, rgba(245,201,40,.16), transparent 55%)" }} />
-        <Reveal>
-          <div className="relative mx-auto max-w-md px-6">
-            <div aria-hidden className="mx-auto h-16 w-10 border-x-[6px] border-[#ff2d8a]" />
-            <div className="jn-holo rounded-2xl border-2 border-black p-[3px] shadow-[8px_8px_0_0_#000]">
-              <div className="rounded-[14px] bg-[#0a0612] p-7 text-center">
-                <div aria-hidden className="mx-auto -mt-2 mb-5 h-3 w-16 rounded-full bg-[#2a2433]" />
-                <p className="text-xs font-bold uppercase tracking-[0.5em] text-[#f5edd8]/60">Techno-aiMBiAtion &apos;27</p>
-                <p className={`mt-2 text-5xl leading-none text-[#f5c928] ${display.className}`}>ALL ACCESS</p>
-                <p className={`mt-1 text-3xl text-[#ff2d8a] ${serif.className}`}>Junoon night</p>
-                <p className="mt-5 text-lg leading-snug text-[#f5edd8]/80">Register to get your pass and be first to know the lineup.</p>
-                <Link href="/auth/signup" className="mt-6 inline-block border-2 border-black bg-[#f5c928] px-7 py-3 text-lg font-bold uppercase tracking-widest text-black shadow-[4px_4px_0_0_#000] transition-transform hover:-translate-y-0.5">Register now</Link>
-                <div aria-hidden className="mt-6 flex h-10 items-stretch justify-center gap-[3px] opacity-70">
-                  {Array.from({ length: 34 }, (_, i) => <span key={i} className="bg-[#f5edd8]" style={{ width: [1, 2, 1, 3, 1, 2][i % 6] }} />)}
-                </div>
+        {/* ---------- Junoon + the evening + earlier nights (our own photos) ---------- */}
+        <section className="bg-[#2c0a55] bg-[radial-gradient(70%_45%_at_90%_0%,#a526b8_0%,transparent_100%),radial-gradient(70%_50%_at_0%_45%,#5a1391_0%,transparent_100%)] py-16 text-white sm:py-24">
+          <div className="mx-auto max-w-[90rem] px-5 sm:px-8 lg:px-14">
+            <h2 className="flex flex-wrap items-end gap-x-[4vw] gap-y-2">
+              <span className={`text-[25vw] leading-[0.85] tracking-[-0.02em] lg:text-[min(21vw,22rem)] ${ballad.className}`}>Junoon</span>
+              <span lang="hi" className={`text-[13vw] leading-[1.1] text-[#f3a6ff] lg:text-[min(10vw,10.5rem)] ${devanagari.className}`}>जुनून</span>
+            </h2>
+            <p className="mt-8 max-w-4xl text-2xl font-semibold leading-snug sm:text-4xl">It means passion. It is the celebrity night of Techno-aiMBiAtion, when the competitions are over and the whole campus meets at one stage.</p>
+            <div className="mt-12 grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-16">
+              <figure>
+                <Image src="/images/gallery/junoon-2025.jpg" alt="The Junoon 2025 main stage with the Junoon sign lit above a crowd with raised hands" width={900} height={1200} sizes="(min-width: 1024px) 50vw, 100vw" className="aspect-square w-full object-cover object-bottom" />
+                <figcaption className="mt-3 text-xl">The Junoon stage, 2025</figcaption>
+              </figure>
+              <div>
+                <h3 className={`text-4xl leading-none sm:text-5xl ${ballad.className}`}>The evening of 18 February</h3>
+                <p className="mt-5 max-w-xl text-xl leading-relaxed">This year Junoon closes the fest: three days of events, the prizes, then the concert.</p>
+                <ol className="mt-7 space-y-5">
+                  <li className="grid grid-cols-[6.5rem_1fr] text-xl leading-snug">
+                    <span className="font-semibold">6:30 PM</span>
+                    <span><b className="font-semibold">Valedictory function and prize distribution</b><br /><span className="text-white/80">OAT / MP Hall</span></span>
+                  </li>
+                  <li className="grid grid-cols-[6.5rem_1fr] text-xl leading-snug">
+                    <span className="font-semibold">{NIGHT.time}</span>
+                    <span><b className="font-semibold">Celebrity night, artist to be revealed</b><br /><span className="text-white/80">{NIGHT.venue}</span></span>
+                  </li>
+                </ol>
+                <Link href="/schedule" className="mt-7 inline-block text-lg font-semibold underline underline-offset-4">See the full schedule</Link>
               </div>
             </div>
+            <h3 className={`mt-20 text-4xl leading-none sm:text-5xl ${ballad.className}`}>Who played Junoon before</h3>
+            <div className="mt-8 grid gap-6 sm:grid-cols-3">
+              {PAST.map((p) => (
+                <figure key={p.year}>
+                  <Image src={p.src} alt={`${p.who} at Junoon ${p.year}`} width={900} height={1200} sizes="(min-width: 640px) 33vw, 100vw" className="aspect-[4/5] w-full object-cover" />
+                  <figcaption className="mt-3 text-xl">{p.who}, {p.year}</figcaption>
+                </figure>
+              ))}
+            </div>
           </div>
-        </Reveal>
-      </section>
+        </section>
+
+        {/* ---------- Convener ---------- */}
+        <section className="bg-[#1c0638] py-16 text-white sm:py-24">
+          <div className="mx-auto grid max-w-[90rem] gap-8 px-5 sm:px-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-end md:gap-14 lg:px-14">
+            <Image src="/images/team/ansh-sharma.jpg" alt="Ansh Sharma, arms folded and smiling, in front of a campus building at night" width={960} height={1200} sizes="(min-width: 768px) 40vw, 100vw" className="h-auto w-full max-w-lg" />
+            <div>
+              <h2 className={`text-[17vw] leading-[0.9] tracking-[-0.02em] md:text-[min(10.5vw,11rem)] ${ballad.className}`}>Ansh Sharma</h2>
+              <p className="mt-6 text-2xl font-semibold text-[#f3a6ff] sm:text-3xl">Convener, Junoon &apos;27</p>
+            </div>
+          </div>
+        </section>
+      </div>
     </PageShell>
   );
 }
