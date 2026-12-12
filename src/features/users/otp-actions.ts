@@ -3,7 +3,7 @@ import { randomInt, timingSafeEqual } from "crypto";
 import { connectToDatabase } from "@/lib/mongodb";
 import { sendResetPasswordEmail, sendWelcomeEmail } from "@/lib/mailer";
 import { User } from "@/features/users/user.model";
-import { Otp, OTP_TTL_MS, OtpPurpose, hashOtp } from "@/features/users/otp.model";
+import { Otp, OTP_TTL_MS, OtpPurpose, SIGNUP_FORM_MS, hashOtp } from "@/features/users/otp.model";
 import { isDisposable, suggestDomain } from "@/features/users/email-domain";
 import { promises as dns } from "dns";
 
@@ -90,6 +90,6 @@ export async function verifyOtp(rawEmail: string, otp: string, purpose: OtpPurpo
     await Otp.updateOne({ _id: doc._id }, { $inc: { attempts: 1 } });
     return { ok: false, error: "That code doesn't match. Check your email and try again." };
   }
-  await Otp.updateOne({ _id: doc._id }, { verified: true });
+  await Otp.updateOne({ _id: doc._id }, { verified: true, ...(purpose === "signup" && { expiresAt: new Date(Date.now() + SIGNUP_FORM_MS) }) });
   return { ok: true };
 }

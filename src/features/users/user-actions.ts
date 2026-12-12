@@ -8,16 +8,25 @@ import { createUser, SignupData } from "@/features/users/create-user";
 import { withVerifiedOtp } from "@/features/users/otp.model";
 import { AuditLog } from "@/features/management/auditLog.model";
 import { requireRole, STAFF } from "@/lib/require-role";
+import { UserError } from "@/lib/user-error";
 import { literalRegex } from "@/lib/search";
 
-export const userSignup = async (data: SignupData): Promise<IUser> => {
-  await connectToDatabase();
+// Returns a result instead of throwing, for the same reason as userLogin below.
+export const userSignup = async (data: SignupData): Promise<{ success: true } | { success: false; error: string }> => {
   const email = data.email.toLowerCase().trim();
-  const user = await withVerifiedOtp(email, "signup", () => createUser({ ...data, email }));
+  let user: IUser;
+  try {
+    await connectToDatabase();
+    user = await withVerifiedOtp(email, "signup", () => createUser({ ...data, email }));
+  } catch (e) {
+    if (e instanceof UserError) return { success: false, error: e.message };
+    console.error("Signup failed:", e);
+    return { success: false, error: "We couldn't create your account. Check your details and try again." };
+  }
   // sign them straight in (same token + cookie as userLogin)
   const token = jwt.sign({ userId: user._id, email, role: user.role }, JWT_SECRET(), { expiresIn: "1h" });
   (await cookies()).set(AUTH_COOKIE, token, authCookieOptions());
-  return user;
+  return { success: true };
 };
 
 interface LoginData {
