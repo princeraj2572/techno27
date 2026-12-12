@@ -1,5 +1,6 @@
 // server-only: imported by otp-actions, never by client components
 import nodemailer, { type SendMailOptions } from "nodemailer";
+import { SITE_URL } from "@/lib/site";
 
 // Primary (default) Gmail account first; personal account takes over once the primary fails,
 // e.g. Gmail's ~2000/day sending limit ("Daily user sending limit exceeded").
@@ -32,7 +33,6 @@ const transporter = {
   },
 };
 
-const SITE_URL = process.env.SITE_URL || "https://technoaimbiation.opju.ac.in";
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 // One branded shell for every email, in the site's colours. Inline styles only: Gmail drops <style> blocks.

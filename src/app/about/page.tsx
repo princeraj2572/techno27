@@ -4,7 +4,10 @@ import { PUBLIC_EVENTS } from "@/features/events/data/public-events";
 import { MILESTONES, TESTIMONIALS } from "@/data/dummy";
 import { CountUp, Reveal, TestimonialSlider } from "@/components/indie/motion";
 
-export const metadata = { title: "About | Techno-aiMBiAtion 2027" };
+export const metadata = {
+  title: "About | Techno-aiMBiAtion 2027",
+  description: "The story of Techno-aiMBiAtion, the annual fest of O.P. Jindal University, Raigarh: from the first Technorollix in 2011 to the 16th edition in February 2027.",
+};
 
 // The About page as a printed festival programme ("Issue Nº 16"), told with photos from Techno-aiMBiAtion 2026.
 const IMG = (name: string) => `/images/about/${name}.webp`;

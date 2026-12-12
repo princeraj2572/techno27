@@ -33,7 +33,7 @@ export function Hero() {
 
       <div className="panel-inner relative mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-[1400px] flex-col items-center justify-center px-[clamp(16px,4vw,64px)] pb-[clamp(90px,12vh,160px)] pt-[clamp(24px,4vh,64px)] text-center">
         {/* the intro flies its copy of this logo onto [data-hero-lockup] */}
-        <div data-hero-lockup="" className="relative z-10 w-full max-w-[640px] md:w-[min(52vw,88vh)] md:max-w-none">
+        <h1 data-hero-lockup="" className="relative z-10 w-full max-w-[640px] md:w-[min(52vw,88vh)] md:max-w-none">
           <Image
             src="/images/brand/logo.webp"
             alt="Techno-aiMBiAtion '27 — 16th edition, Vol. 1, OP Jindal University"
@@ -41,7 +41,7 @@ export function Hero() {
             className="h-auto w-full"
             style={{ filter: "drop-shadow(0 0 10px rgba(255,244,200,.9)) drop-shadow(0 0 28px rgba(255,200,90,.6))" }}
           />
-        </div>
+        </h1>
 
         {/* filmi "serial zoom" sticker: punches in three times once, then sits still */}
         <div aria-hidden className="serial-zoom pointer-events-none absolute left-[23%] top-[2%] z-20 hidden w-[clamp(110px,9vw,150px)] -rotate-[12deg] md:block">

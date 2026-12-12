@@ -4,7 +4,10 @@ import { Marquee, PageShell, body, devanagari, display, serif } from "@/componen
 import { Reveal } from "@/components/indie/motion";
 import { JUNOON_NIGHTS } from "@/data/dummy";
 
-export const metadata = { title: "Junoon '27 | Techno-aiMBiAtion 2027" };
+export const metadata = {
+  title: "Junoon '27 | Techno-aiMBiAtion 2027",
+  description: "Junoon '27, the celebrity night that closes Techno-aiMBiAtion 2027: Thursday 18 February, 8:00 PM, University Playground, O.P. Jindal University, Raigarh.",
+};
 
 // Mood photography (AI-generated stand-ins, no real artists): one per night.
 const NIGHT_PHOTOS = ["/images/junoon/night-1.jpg", "/images/junoon/night-2.jpg", "/images/junoon/night-3.jpg"];

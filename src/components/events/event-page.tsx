@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EventJsonLd } from "@/components/seo/json-ld";
 import { SideCast } from "@/components/home/side-cast";
 import { EVENT_TADKA } from "./event-tadka";
 import { EVENT_FORMAT, LineupBlock, RulesBlock } from "./event-format";
@@ -43,6 +44,7 @@ export async function EventPage({ event }: { event: EventData }) {
 
   return (
     <PageShell>
+      <EventJsonLd event={event} />
       {/* Hero — themed to the event's culture */}
       <section className="relative overflow-hidden" style={{ background: `linear-gradient(160deg, ${t.bg} 0%, ${t.bg2} 100%)`, color: t.ink }}>
         <div aria-hidden className="absolute inset-0 opacity-30" style={pattern} />
@@ -221,5 +223,9 @@ export async function EventPage({ event }: { event: EventData }) {
 }
 
 export function eventMetadata(event: EventData) {
-  return { title: `${event.name} | Techno-aiMBiAtion 2027` };
+  const prize = /\d/.test(event.prize) ? ` Prize pool ${event.prize}.` : "";
+  return {
+    title: `${event.name} | Techno-aiMBiAtion 2027`,
+    description: `${event.tagline} ${event.name} at the O.P. Jindal University fest, Raigarh: ${event.date}, ${event.venue}.${prize} See rules, timings and contacts.`,
+  };
 }

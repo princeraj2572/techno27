@@ -3,7 +3,10 @@ import { GalleryBoard } from "@/components/events/gallery-board";
 import { CountUp, Reveal } from "@/components/indie/motion";
 import { Band, BlockButton, Marquee, PageShell, TicketCta, display, serif } from "@/components/indie";
 
-export const metadata = { title: "Gallery | Techno-aiMBiAtion 2027" };
+export const metadata = {
+  title: "Gallery | Techno-aiMBiAtion 2027",
+  description: "Photos from past editions of the O.P. Jindal University fest in Raigarh: concerts, competitions, crowds and the teams behind them.",
+};
 
 const PHOTOS = GALLERY.filter((g) => g.image);
 // Six columns for the moving header wall, each photo used once across them.

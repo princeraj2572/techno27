@@ -4,7 +4,10 @@ import { DeptSection } from "@/components/events/dept-section";
 import { DeptNav } from "@/components/events/dept-nav";
 import { DeptCalendar } from "@/components/events/dept-calendar";
 
-export const metadata = { title: "Contact | Techno-aiMBiAtion 2027" };
+export const metadata = {
+  title: "Contact | Techno-aiMBiAtion 2027",
+  description: "Phone numbers of the team behind Techno-aiMBiAtion 2027 at O.P. Jindal University, Raigarh: registration, accommodation, transport, events and more.",
+};
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 

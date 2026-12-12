@@ -13,6 +13,7 @@ import { NimbuMirch } from "@/components/indie/nimbu-mirch";
 import { EVENT_THEMES, patternStyle } from "@/features/events/data/event-themes";
 import { CountUp, Reveal, TestimonialSlider } from "@/components/indie/motion";
 import { Intro } from "@/components/indie/intro";
+import { FestJsonLd } from "@/components/seo/json-ld";
 import { Hero } from "@/components/home/hero";
 import { SideCast } from "@/components/home/side-cast";
 import {
@@ -90,6 +91,7 @@ export default function HomePage() {
 
   return (
     <PageShell>
+      <FestJsonLd />
       {/* Splash (maroon loader) parked: <Splash /> from @/components/indie/motion */}
       <Intro />
       {/* <RevealPopup /> */}
