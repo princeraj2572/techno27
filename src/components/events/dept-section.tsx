@@ -61,34 +61,27 @@ function Contact({ person, p }: { person: TeamMember; p: PosterPalette }) {
   );
 }
 
-// Photo sizes for one card, sized to the desktop card (1150px wide, ~355px tall between the banner and the bottom line):
-// the biggest conveners (up to 240px) that still leave the co-conveners at least 88px, with co-conveners
-// at most 60% of a convener so the leads stay clearly bigger. Smaller screens shrink with the card.
 function crewLayout(leads: number, crew: number) {
   const fits = (w: number, rows: number, text: number) => rows * (w * 1.25 + text) <= 355;
   for (const leadW of [240, 200, 176, 160, 144]) {
     if (leads && !fits(leadW, 1, 90)) continue;
     const used = leads ? leads * leadW + (leads - 1) * 20 + 48 : 0;
     if (!crew) return { leadW, cols: 0, coW: 0, used };
-    const cap = Math.round(leadW * 0.6), room = 1150 - used - 16; // a little slack for rounding
+    const cap = Math.round(leadW * 0.6), room = 1150 - used - 16;
     let best = { cols: 0, coW: 0 };
-    // beside three or more conveners, a few co-conveners read best two to a row (2 + 1, 2 + 2)
     const maxCols = leads >= 3 && crew <= 4 ? 2 : crew;
     for (let c = 1; c <= maxCols; c++) {
       const rows = Math.ceil(crew / c);
-      // as wide as the column allows, but no taller than the rows can be
       const w = Math.min(cap, Math.floor((room - (c - 1) * 12) / c), Math.floor((355 / rows - 60) / 1.25));
       if (w > best.coW) best = { cols: c, coW: w };
     }
     if (best.coW >= 85 || leadW === 144) return { leadW, ...best, used };
   }
-  return { leadW: 144, cols: crew, coW: 88, used: 0 }; // unreachable: the 144 step always returns
+  return { leadW: 144, cols: crew, coW: 88, used: 0 };
 }
 
-// Conveners side by side: big photo, then role, name and phone underneath.
 function Leads({ leads, p, w }: { leads: [TeamMember, string][]; p: PosterPalette; w: number }) {
   return (
-    // phones: two per row (one, centred, when alone); from md up: one row at the planned width
     <ul className={`grid w-full gap-x-4 gap-y-5 md:flex md:w-auto md:shrink-0 md:flex-nowrap md:justify-center md:gap-5 ${leads.length > 1 ? "grid-cols-2" : "justify-items-center"}`}>
       {leads.map(([person, role]) => (
         <li key={person.name + role} className={`group/person w-full md:w-[var(--w)] md:max-w-full ${leads.length > 1 ? "" : "max-w-[14rem]"}`} style={{ "--w": `${w}px` } as React.CSSProperties}>
@@ -104,14 +97,16 @@ function Leads({ leads, p, w }: { leads: [TeamMember, string][]; p: PosterPalett
   );
 }
 
-// A department as a full-width section holding a horizontal poster card:
-// title panel on the left, the crew (2-3 people with photos + contact details) on the right.
+// A department as a full-width poster card with fixed conveners and up to two selected co-conveners.
 export function DeptSection({ dept, index, total }: { dept: Department; index: number; total: number }) {
   const f = DEPT_FLAVOR[dept.name];
   const p = POSTER_PALETTES[index % POSTER_PALETTES.length];
   const Icon = ICONS[f.icon] ?? Megaphone;
   const leads = dept.people.filter(([, role]) => role === "Convener");
-  const crew = dept.people.filter(([, role]) => role !== "Convener"); // co-conveners
+  const selectedCoConveners = new Set(dept.coConvenerSlots.slice(0, 2));
+  const crew = dept.people.filter(
+    ([person, role]) => role === "Co-Convener" && selectedCoConveners.has(person.name),
+  ).slice(0, 2);
   const { leadW, cols, coW } = crewLayout(leads.length, crew.length);
 
   return (
@@ -129,7 +124,9 @@ export function DeptSection({ dept, index, total }: { dept: Department; index: n
             {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
           </span>
           <h2 className={`text-2xl sm:text-3xl ${serif.className}`}>{dept.name}</h2>
-          <span className="ml-auto text-xs font-bold uppercase tracking-[0.3em] opacity-60">{dept.people.length} people</span>
+          <span className="ml-auto text-xs font-bold uppercase tracking-[0.3em] opacity-60">
+            {leads.length + crew.length} people
+          </span>
         </div>
 
         {/* calendar page: spiral rings on top (on desktop DeptCalendar stacks these and flips them) */}
