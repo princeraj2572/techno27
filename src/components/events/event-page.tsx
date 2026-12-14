@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EventJsonLd } from "@/components/seo/json-ld";
 import { SideCast } from "@/components/home/side-cast";
+import { getUser } from "@/features/users/user-actions";
 import { EVENT_TADKA } from "./event-tadka";
 import { EVENT_FORMAT, LineupBlock, RulesBlock } from "./event-format";
 import { EventPhotos } from "./event-photos";
@@ -27,7 +28,11 @@ export async function EventPage({ event }: { event: EventData }) {
   const pattern = patternStyle(t.pattern, t.patternColor);
   const tadka = EVENT_TADKA[event.slug];
   const format = EVENT_FORMAT[event.slug] ?? { about: "About", rulesTitle: "Rules", rules: "plain" as const, lineupTitle: "The lineup", lineup: "plain" as const };
-  const counts = await getEventRegistrationCountsAction(event.slug);
+  const [counts, user] = await Promise.all([
+    getEventRegistrationCountsAction(event.slug),
+    getUser(),
+  ]);
+  const registerHref = user ? "/events-selection" : "/auth/signup";
   const coordinators = [event.contact, ...(event.moreContacts ?? [])];
 
   const facts = [
@@ -103,7 +108,7 @@ export async function EventPage({ event }: { event: EventData }) {
             </div>
 
             <div className="flex flex-wrap gap-3 pt-1">
-              <Link href="/auth/signup" className="inline-block px-6 py-3 text-base font-bold uppercase tracking-widest transition hover:-translate-y-0.5 sm:px-8 sm:text-lg" style={pill}>Register now</Link>
+              <Link href={registerHref} className="inline-block px-6 py-3 text-base font-bold uppercase tracking-widest transition hover:-translate-y-0.5 sm:px-8 sm:text-lg" style={pill}>Register now</Link>
               {event.subEvents.length > 0 && (
                 <a href="#lineup" className="inline-block border-2 px-6 py-3 text-base font-bold uppercase tracking-widest sm:px-8 sm:text-lg transition hover:-translate-y-0.5" style={{ borderColor: t.ink }}>See the lineup</a>
               )}
@@ -207,8 +212,12 @@ export async function EventPage({ event }: { event: EventData }) {
           <div className="w-full flex-1 p-5 text-center sm:mb-6 sm:p-8" style={{ background: t.card, color: t.cardInk, border: "2px solid #000", boxShadow: "6px 6px 0 #000" }}>
             <p className="text-xs font-bold uppercase tracking-[0.3em] opacity-60">Admit one · {culture?.state}</p>
             <h2 className={`mt-2 text-4xl sm:text-5xl ${serif.className}`}>Join {event.name}</h2>
-            <p className="mt-2 text-lg leading-snug sm:text-xl">Sign up with your OPJU email for free entry, then pick this event from your dashboard.</p>
-            <Link href="/auth/signup" className="mt-5 inline-block px-8 py-3 text-lg font-bold uppercase tracking-widest transition hover:-translate-y-0.5" style={pill}>Register now</Link>
+            <p className="mt-2 text-lg leading-snug sm:text-xl">
+              {user
+                ? "Choose this event from Browse events to register."
+                : "Sign up with your OPJU email for free entry, then pick this event from your dashboard."}
+            </p>
+            <Link href={registerHref} className="mt-5 inline-block px-8 py-3 text-lg font-bold uppercase tracking-widest transition hover:-translate-y-0.5" style={pill}>Register now</Link>
           </div>
           </div>
 

@@ -91,6 +91,7 @@ export interface TeamMember {
 export interface Department {
   name: string;
   people: [TeamMember, string][]; // [person, role badge]
+  coConvenerSlots: string[]; // names from people to display, up to two
 }
 
 // Source: official Techno-aiMBiAtion 2027 Organizing Team list (student team only).
@@ -116,61 +117,61 @@ const P = (role: string) => (name: string, phone: string): [TeamMember, string] 
 const conv = P("Convener"), team = P("Co-Convener");
 
 export const DEPARTMENTS: Department[] = [
-  { name: "Finance", people: [conv("Kshitij Chandrakar", "8959029244")] },
-  { name: "Information, Publicity, Invitation & Session Management", people: [
+  { name: "Finance", people: [conv("Kshitij Chandrakar", "8959029244")], coConvenerSlots: [] },
+  { name: "Information, Publicity, Invitation & Session Management", coConvenerSlots: ["Samarth Shadangi"], people: [
     conv("Kshitij Chandrakar", "8959029244"), conv("Priyanshu Dash", "9078942095"), conv("Khilesh Sahu", "7806075045"), conv("Vanshika Gupta", "9039896991"),
     team("Samarth Shadangi", "8803529573"),
   ] },
-  { name: "Registration & Reception", people: [
+  { name: "Registration & Reception", coConvenerSlots: ["Nimmi Kumari","Khushal Bhoi"], people: [
     conv("Sakshi Sinha", "7846997617"), conv("Shnaya Thakur", "9343489230"), conv("Pavneet Kaur", "9302764946"), conv("Elga Binu", "7846865321"),
     team("Khushal Bhoi", "6261735415"), team("Kumkum Pradhan", "8839939115"), team("Ankit Sahu", "9098700801"), team("Shourya Pratap Singh", "9329232221"),
     team("Nimmi Kumari", "9546924923"), team("Garima Sahu", "7880212481"), team("Shurti Mandol", "9926367827"),
   ] },
-  { name: "Certificate & Prize", people: [
+  { name: "Certificate & Prize", coConvenerSlots: ["Shriti Ekka", "Kriti Kumari Gupta"], people: [
     conv("Manya Agrawal", "7999235549"), conv("Leekesh Rana", "7477088432"), conv("Niharika Sahu", "9244495076"),
     team("Ridhima Sharma", "8910331540"), team("Kriti Kumari Gupta", "8839983255"), team("Shriti Ekka", "7024373471"),
   ] },
-  { name: "Transportation", people: [
+  { name: "Transportation", coConvenerSlots: ["Yash Chaturvedi", "Shristi Behra"], people: [
     conv("Mayanak Sharma", "7024189586"), conv("Ansh Arpan Bagh", "7828374135"), conv("Suraj Das", "7974639663"), conv("Vedant Sharma", "7024448682"),
     team("Yash Chaturvedi", "9439969703"), team("Sameer Patel", "9770696621"), team("Chandrashakar Jaiswal", "9302030396"), team("Shristi Behra", "6264871831"),
   ] },
-  { name: "Accommodation", people: [
+  { name: "Accommodation", coConvenerSlots: ["Rohani Kumari", "Lalit Kumar"], people: [
     conv("Chandan Yadav", "9348745508"), conv("Pradeep Rathore", "6265958049"), conv("Richa Rani", "9304994394"),
     team("Rohani Kumari", "8789669019"), team("Rambha Shukla", "7647980745"), team("Lalit Kumar", "9650947789"),
   ] },
-  { name: "Catering", people: [
+  { name: "Catering", coConvenerSlots: ["Priyanka Kumari", "Saurabh Sukhla"], people: [
     conv("Harpeet Singh", "9109478251"), conv("Shruti Kharre", "9301933038"),
     team("Priyanka Kumari", "9508662598"), team("Saurabh Sukhla", "7571942698"),
   ] },
-  { name: "Hospitality", people: [
+  { name: "Hospitality", coConvenerSlots: ["Ankita Verma", "Lucky Jha"], people: [
     conv("Parinita Behra", "8817361247"), conv("Pranav Sinha", "7667733427"),
     team("Ankita Verma", "8871801160"), team("Lucky Jha", "9109881981"),
   ] },
-  { name: "Venue Preparation", people: [
+  { name: "Venue Preparation", coConvenerSlots: ["Arjun Tiwari", "Vaishnavi Singh"], people: [
     conv("Shishir Santosh Mishra", "7223869251"), conv("Anisha Sudhir Vikhar", "9571305506"), conv("Priya Kumari", "9234531358"),
     team("Arjun Tiwari", "7974650487"), team("Yuvraj Agrawal", "9926324840"), team("Gaurav Tiwari", "789886970"), team("Vaishnavi Singh", "8092592475"),
   ] },
-  { name: "Website Maintenance", people: [
+  { name: "Website Maintenance", coConvenerSlots: ["Anirudh Gautam", "Ritesh Yadav"], people: [
     conv("Prince Raj", "7970834551"), conv("Aryan Mishra", "7205993715"), conv("Shristy Choudhary", "9343142449"),
     team("Anirudh Gautam", "6260225774"), team("Ritesh Yadav", "8144603832"),
   ] },
-  { name: "Stationery & Logistics", people: [
+  { name: "Stationery & Logistics", coConvenerSlots: ["Kunal Yadav", "Shivangi Kumari"], people: [
     conv("Mahendra Kumar Shini", "8658499974"), conv("Bhoomika Agrawal", "7580827172"), conv("Jay Malakar", "7772999883"),
     team("Kunal Yadav", "6266681974"), team("Shivangi Kumari", "6200085381"),
   ] },
-  { name: "Stage, Light, Sound & Stall", people: [
+  { name: "Stage, Light, Sound & Stall", coConvenerSlots: ["Mukul Deshmukh"], people: [
     conv("Pratham Panchal", "8109771525"), conv("Aaditya Soni", "9425252484"), conv("Sakshi Agrawal", "9329069535"), conv("Vidhi Sahu", "9302480966"),
     team("Mukul Deshmukh", "8965821165"),
   ] },
-  { name: "Sponsorship", people: [] },
-  { name: "Design, Print & Media", people: [
+  { name: "Sponsorship", people: [], coConvenerSlots: ["Tusharika Singh", "Bhupati Sinha"] }, //Design, Print and Media
+  { name: "Design, Print & Media", coConvenerSlots: [], people: [
     conv("Ashutosh Sahu", "9776565942"), conv("Shristi Sahu", "7028856915"),
     team("Tusarika Singh", "8797978792"), team("Bhupati Sinha", "799141191"), team("Rinesh Mohanty", "9907708949"), team("Sunil Kumar Paital", "7991050855"),
   ] },
-  { name: "Discipline", people: [
+  { name: "Discipline", coConvenerSlots: ["Aryan Yadav", "Yuvraj Singh"], people: [
     conv("Manish Jha", "9993278810"), conv("Sneha Kumari", "9117803303"), team("Aryan Yadav", "7389269693"), team("Yuvraj Singh", "8319937677"),
   ] },
-  { name: "Health & First Aid", people: [
+  { name: "Health & First Aid", coConvenerSlots: ["Pranjal Kumar Sinha"], people: [
     conv("Samriddhi Sahu", "7974963551"), team("Pranjal Kumar Sinha", "9301322809"),
   ] },
 ];
