@@ -12,8 +12,8 @@ export const riwayatFashionShow: EventData = {
   tagline: "Tradition on the runway.",
   // Copied exactly from the event's official document.
   about: "RIWAYAT 2026 is a spectacular celebration of fashion, style, elegance and creativity, providing a vibrant platform for students to express their individuality, artistic vision and confidence through fashion.\n\nThe event celebrates the beauty of Indian traditions blended with contemporary fashion trends. It aims to bring together creativity, cultural heritage, innovation and self-expression through an exciting runway experience.\n\nRIWAYAT is more than just a fashion show; it is a platform where imagination meets expression, tradition meets modernity, and confidence takes centre stage.",
-  date: "Feb 16, 2027",
-  time: "7:00 PM",
+  date: "Feb 17, 2027",
+  time: "6:30 PM",
   venue: "University Playground",
   teamSize: "Open to students of all institutions",
   fee: "Free for OPJU · ₹99 for external (individual)",

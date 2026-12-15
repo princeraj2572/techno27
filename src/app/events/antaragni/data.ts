@@ -12,8 +12,8 @@ export const antaragni: EventData = {
   tagline: "Express what lies within.",
   // Copied exactly from the event's official document.
   about: "ANTARAGNI 2K27 is a vibrant cultural platform that celebrates the creativity, passion, and artistic talents of students. The event brings together diverse performing arts, including dance, vocal and instrumental music, rap, mime, and visual storytelling.From soulful solo performances and melodious duets to energetic group performances and captivating instrumental presentations, ANTARAGNI provides an opportunity for every student to express their individuality, explore their creativity, and showcase their talent.The event aims to promote cultural diversity, teamwork, confidence, and artistic excellence while creating a memorable celebration of music, movement, and expression.",
-  date: "Feb 17, 2027",
-  time: "6:30 PM",
+  date: "Feb 16–17, 2027",
+  time: "7:00 PM (16th) · 6:30 PM (17th)",
   venue: "University Playground",
   teamSize: "Solo, duet or group",
   fee: "Free for OPJU · External: ₹99 individual / ₹199 team",

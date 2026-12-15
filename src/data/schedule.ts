@@ -33,7 +33,7 @@ export const SCHEDULE: ScheduleDay[] = [
       { time: "14:30", title: "Drobotics: Robo Soccer", kind: "Technical", venue: "Babuji Chowk", iconKey: "bot" },
       { time: "14:30", title: "Kalakriti: Mehendi (Rang-e-Heena)", kind: "Cultural", venue: "Opposite Chemistry Lab", iconKey: "palette" },
       { time: "18:30", title: "Inaugural Function", kind: "Special", venue: "University Playground", iconKey: "flame" },
-      { time: "19:00", title: "Riwayat (Fashion Show)", kind: "Cultural", venue: "University Playground", iconKey: "shirt" },
+      { time: "19:00", title: "Antaragni (Cultural Event)", kind: "Cultural", venue: "University Playground", iconKey: "flame" },
     ],
   },
   {
@@ -49,7 +49,7 @@ export const SCHEDULE: ScheduleDay[] = [
       { time: "14:00", title: "Roadies (Rounds 2 & 3)", kind: "Fun", venue: "Car & Bus Parking Area, Open Gym", iconKey: "compass" },
       { time: "14:30", title: "Start-up Business Plan", kind: "Management", venue: "Live Class Room", iconKey: "trend" },
       { time: "14:30", title: "Beat Battle", kind: "Cultural", venue: "Babuji Chowk", iconKey: "music" },
-      { time: "18:30", title: "Antaragni (Cultural Event)", kind: "Cultural", venue: "University Playground", iconKey: "flame" },
+      { time: "18:30", title: "Riwayat (Fashion Show) + Antaragni", kind: "Cultural", venue: "University Playground", iconKey: "shirt" },
     ],
   },
   {
