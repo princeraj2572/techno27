@@ -26,17 +26,21 @@ function JsonLd({ data }: { data: object }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
 }
 
+const OTHER_NAMES = ["Technorollix 2027", "Techno aimbiation", "technoaimbiation"];
+
 export function FestJsonLd() {
   const days = ALL_EVENTS.flatMap((e) => isoDates(e.date)).sort();
-  return (
+  return (<>
+    {/* the name Google prints above each result (it guessed "OPJU" without this) */}
+    <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: "Techno-aiMBiAtion", alternateName: OTHER_NAMES, url: `${SITE_URL}/` }} />
     <JsonLd data={{
       ...SHARED, ...FEST,
-      alternateName: ["Technorollix 2027", "Techno aimbiation"],
+      alternateName: OTHER_NAMES,
       description: "The annual techno-cultural fest of O.P. Jindal University, Raigarh, earlier known as Technorollix.",
       startDate: days[0], endDate: days[days.length - 1],
       location: { "@type": "Place", name: "O.P. Jindal University", address: ADDRESS },
     }} />
-  );
+  </>);
 }
 
 export function EventJsonLd({ event }: { event: EventData }) {
