@@ -163,8 +163,8 @@ export const DEPARTMENTS: Department[] = [
     conv("Pratham Panchal", "8109771525"), conv("Aaditya Soni", "9425252484"), conv("Sakshi Agrawal", "9329069535"), conv("Vidhi Sahu", "9302480966"),
     team("Mukul Deshmukh", "8965821165"),
   ] },
-  { name: "Sponsorship", people: [], coConvenerSlots: ["Tusharika Singh", "Bhupati Sinha"] }, //Design, Print and Media
-  { name: "Design, Print & Media", coConvenerSlots: [], people: [
+  { name: "Sponsorship", people: [], coConvenerSlots: [] },
+  { name: "Design, Print & Media", coConvenerSlots: ["Tusarika Singh", "Bhupati Sinha"], people: [
     conv("Ashutosh Sahu", "9776565942"), conv("Shristi Sahu", "7028856915"),
     team("Tusarika Singh", "8797978792"), team("Bhupati Sinha", "799141191"), team("Rinesh Mohanty", "9907708949"), team("Sunil Kumar Paital", "7991050855"),
   ] },
