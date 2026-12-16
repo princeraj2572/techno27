@@ -61,7 +61,8 @@ npm ci --include=dev --no-audit --no-fund   # dev deps (TypeScript) are needed f
 
 echo "==> Building"
 # t3.large (8 GB): leaves room for the live app while the new build compiles.
-NODE_OPTIONS="--max-old-space-size=4096" npm run build
+# ipv4first: the server has no IPv6 route, and next/font fetches Google Fonts (which resolve to IPv6 first) during the build
+NODE_OPTIONS="--max-old-space-size=4096 --dns-result-order=ipv4first" npm run build
 
 echo "==> Switching to $SHA"
 trap - ERR
