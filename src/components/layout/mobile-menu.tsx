@@ -32,7 +32,7 @@ const POSTER: Record<string, { bg: string; light?: boolean }> = {
   about: { bg: "#3a0b12" },
   events: { bg: "#6e1215" },
   schedule: { bg: "#4a0e15" },
-  junoon: { bg: "#120a1c" },
+  junoon: { bg: "#1c0638" },
   creatorverse: { bg: "#ff2a77", light: true },
   gallery: { bg: "#7a1220" },
   sponsors: { bg: "#a90f1b" },
@@ -100,8 +100,7 @@ export function MobileMenu({ pathname, user, tucked }: { pathname: string; user:
   const results = useMemo(() => (index && q.trim() ? index.search(q) : []), [index, q]);
   const groups = (["Competitions", "Events", "Pages"] as const).map((k) => ({ k, items: results.filter((r) => r.kind === k) })).filter((g) => g.items.length);
 
-  const junoon = pathname.startsWith("/junoon"); // Junoon has its own ticker along the top
-  const offsetTop = junoon ? "top-[calc(2rem+10px)]" : "top-[max(10px,env(safe-area-inset-top))]";
+  const offsetTop = "top-[max(10px,env(safe-area-inset-top))]";
   const hideWhenOpen = cn("transition-opacity duration-150", open && "pointer-events-none opacity-0"); // the poster shows its own logo
 
   return (
@@ -158,7 +157,7 @@ export function MobileMenu({ pathname, user, tucked }: { pathname: string; user:
         inert={!open}
         className={cn(
           "fixed inset-0 z-[60] flex flex-col overflow-y-auto overscroll-contain px-5 pb-6",
-          junoon ? "pt-[calc(2rem+10px)]" : "pt-[max(10px,env(safe-area-inset-top))]",
+          "pt-[max(10px,env(safe-area-inset-top))]",
           !open && "pointer-events-none",
           reduce && cn("transition-opacity duration-200", !open && "opacity-0"),
         )}
