@@ -96,7 +96,7 @@ export default function JunoonPage() {
         </section>
 
         {/* ---------- The secret ---------- */}
-        <section className="bg-[#9db4da] py-16 text-[#1c0638] sm:py-24">
+        <section className="bg-[linear-gradient(to_bottom,#1c0638_0%,#9db4da_28%,#9db4da_72%,#2c0a55_100%)] py-24 text-[#1c0638] sm:py-32">
           <div className="mx-auto grid max-w-[90rem] gap-8 px-5 sm:px-8 lg:grid-cols-[minmax(0,8fr)_minmax(0,5fr)] lg:items-end lg:gap-16 lg:px-14">
             <h2 className={`text-5xl leading-[1.02] sm:text-8xl ${ballad.className}`}>We know. You don&apos;t. Not yet.</h2>
             <p className="max-w-xl text-xl leading-relaxed">
@@ -106,7 +106,7 @@ export default function JunoonPage() {
         </section>
 
         {/* ---------- Junoon + the evening + earlier nights (our own photos) ---------- */}
-        <section className="bg-[#2c0a55] bg-[radial-gradient(70%_45%_at_90%_0%,#a526b8_0%,transparent_100%),radial-gradient(70%_50%_at_0%_45%,#5a1391_0%,transparent_100%)] py-16 text-white sm:py-24">
+        <section className="bg-[#2c0a55] bg-[linear-gradient(to_bottom,#2c0a55_0%,transparent_14%,transparent_82%,#1c0638_100%),radial-gradient(70%_45%_at_90%_12%,#a526b8_0%,transparent_100%),radial-gradient(70%_50%_at_0%_45%,#5a1391_0%,transparent_100%)] py-16 text-white sm:py-24">
           <div className="mx-auto max-w-[90rem] px-5 sm:px-8 lg:px-14">
             <h2 className="flex flex-wrap items-end gap-x-[4vw] gap-y-2">
               <span className={`text-[25vw] leading-[0.85] tracking-[-0.02em] lg:text-[min(21vw,22rem)] ${ballad.className}`}>Junoon</span>
@@ -147,12 +147,12 @@ export default function JunoonPage() {
         </section>
 
         {/* ---------- Convener ---------- */}
-        <section className="bg-[#1c0638] py-16 text-white sm:py-24">
-          <div className="mx-auto grid max-w-[90rem] gap-8 px-5 sm:px-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-end md:gap-14 lg:px-14">
-            <Image src="/images/team/ansh-sharma.jpg" alt="Ansh Sharma, arms folded and smiling, in front of a campus building at night" width={960} height={1200} sizes="(min-width: 768px) 40vw, 100vw" className="h-auto w-full max-w-lg" />
+        <section className="bg-[linear-gradient(to_bottom,#1c0638,#1b0f4a)] py-12 text-white sm:py-16">
+          <div className="mx-auto grid max-w-6xl gap-6 px-5 sm:px-8 md:grid-cols-[auto_minmax(0,1fr)] md:items-end md:gap-10 lg:px-14">
+            <Image src="/images/team/ansh-sharma.jpg" alt="Ansh Sharma, arms folded and smiling, in front of a campus building at night" width={960} height={1200} sizes="18rem" className="h-auto w-full max-w-[16rem] sm:max-w-[18rem] md:w-72" />
             <div>
-              <h2 className={`text-[17vw] leading-[0.9] tracking-[-0.02em] md:text-[min(10.5vw,11rem)] ${ballad.className}`}>Ansh Sharma</h2>
-              <p className="mt-6 text-2xl font-semibold text-[#f3a6ff] sm:text-3xl">Convener, Junoon &apos;27</p>
+              <h2 className={`text-[13vw] leading-[0.9] tracking-[-0.02em] md:text-[min(7vw,7rem)] ${ballad.className}`}>Ansh Sharma</h2>
+              <p className="mt-4 text-xl font-semibold text-[#f3a6ff] sm:text-2xl">Convener, Junoon &apos;27</p>
             </div>
           </div>
         </section>
