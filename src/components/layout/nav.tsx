@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Ticket, X } from "lucide-react";
 import { MobileAccount, UserDropdown } from "@/components/layout/user-dropdown";
+import { MobileMenu } from "@/components/layout/mobile-menu";
 import useFetch from "@/hooks/use-fetch";
 import { getUser } from "@/features/users/user-actions";
 import { cn } from "@/lib/utils";
@@ -35,7 +36,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [goingDown, setGoingDown] = useState(false); // phones in a dashboard tuck the floating menu button away while scrolling down
+  const [goingDown, setGoingDown] = useState(false); // phones: the floating controls tuck away while scrolling down
 
   const { data: user, fn: fetchUser } = useFetch(getUser);
 
@@ -74,8 +75,8 @@ export default function Navbar() {
   const user_ = user && { fullName: user.fullName, email: user.email, role: user.role };
 
   return (
+    <>
     <header
-      data-tuck={(goingDown && !mobileOpen) || undefined}
       className={cn(
         "site-nav fixed top-0 left-0 right-0 z-50 text-[var(--nav-ink)] backdrop-blur-md transition-[box-shadow,background-color,border-color,color] duration-500",
         sans.className,
@@ -187,5 +188,7 @@ export default function Navbar() {
         </div>
       </div>
     </header>
+    <MobileMenu pathname={pathname} user={user_} tucked={goingDown} />
+    </>
   );
 }

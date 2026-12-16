@@ -197,25 +197,6 @@ body:has(:is(.intro-overlay, .splash):not(.out)) :is(.hero-in, .hi-pop, .hi-rise
 .cal-desk [data-sheet] { transform-origin: 50% 1rem; }
 .cal-desk .cal-page { animation: none; }
 
-/* Phones inside a dashboard: no site navbar strip, only its menu button floating top-right (beside the breadcrumbs).
-   Opening the menu brings back the full-width panel. */
-@media (max-width: 767.98px) {
-  body:has([data-rail]) .site-main { padding-top: 0; }
-  body:has([data-rail]) .site-nav:not(:has([aria-expanded="true"])) {
-    left: auto; right: .5rem; top: .25rem; background: none !important; box-shadow: none; backdrop-filter: none;
-  }
-  body:has([data-rail]) .site-nav:not(:has([aria-expanded="true"])) > nav { height: auto; padding: 0; }
-  body:has([data-rail]) .site-nav:not(:has([aria-expanded="true"])) > nav > button {
-    border-radius: 9999px; background: #1c1812; padding: .45rem;
-  }
-  /* ...and it slides up out of the way while scrolling down (it was covering cards' top-right corners),
-     back as soon as the person scrolls up or nears the top (nav.tsx sets data-tuck) */
-  body:has([data-rail]) .site-nav { transition: translate 220ms cubic-bezier(0.23, 1, 0.32, 1); }
-  body:has([data-rail]) .site-nav[data-tuck] { translate: 0 -150%; }
-}
-@media (max-width: 767.98px) and (prefers-reduced-motion: reduce) {
-  body:has([data-rail]) .site-nav { transition: none; }
-}
 
 /* Phone site menu (nav.tsx): drops down from the bar. Opens 260ms, closes faster (180ms), items cascade 30ms apart on open only. */
 .mnav, .mnav-scrim { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
@@ -323,3 +304,16 @@ body:has([data-rail]) .mnav-dash { display: none; }
 @keyframes cart-bump { 0% { scale: 1; } 40% { scale: 1.25; } 100% { scale: 1; } }
 .cart-bump { animation: cart-bump 300ms cubic-bezier(0.23, 1, 0.32, 1); }
 @media (prefers-reduced-motion: reduce) { .cart-bump { animation: none; } }
+
+
+/* Phones, every page (dashboards included): the floating controls and poster menu (mobile-menu.tsx) replace
+   the black top bar, so pages start at the top edge under them. Dashboards keep their bottom tabs. */
+@media (max-width: 767.98px) {
+  .site-nav { display: none; }
+  .site-main { padding-top: 0; }
+  /* Room under the floating controls, inside the page's first (hero) section: a transparent top border on its
+     first piece of content (not on the section, whose artwork layers stop at its padding edge). The hero's
+     colour and artwork layers then fill the room too. */
+  body:not(:has([data-rail])) .site-main > main > :is(style, script) + section > :nth-child(1 of :not(.absolute, style, script)),
+  body:not(:has([data-rail])) .site-main > main > style + div[data-v] > section:first-child > :nth-child(1 of :not(.absolute, style, script)) { border-top: 56px solid transparent; }
+}

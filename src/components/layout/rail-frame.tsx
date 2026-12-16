@@ -243,7 +243,7 @@ export default function RailFrame({ area, user, events, children }: { area: Area
 
       {/* content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 border-b-2 bg-[#fbf6ea] px-4 py-2.5 sm:px-6 print:hidden ${body.className}`} style={{ borderColor: `${INK}22` }}>
+        <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 border-b-2 bg-[#fbf6ea] px-4 pb-2.5 pt-[66px] sm:px-6 md:pt-2.5 print:hidden ${body.className}`} style={{ borderColor: `${INK}22` }}>
           {parent && (
             <Link href={parent.href} className="inline-flex items-center gap-1.5 rounded-full border-2 bg-white px-3 py-1.5 text-sm font-bold uppercase tracking-wider transition active:scale-95 sm:py-0.5" style={{ borderColor: INK, color: INK, boxShadow: `0 2px 0 ${INK}` }}>
               <ArrowLeft className="h-4 w-4" /> {parent.label}
