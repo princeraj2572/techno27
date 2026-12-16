@@ -13,7 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import useFetch from "@/hooks/use-fetch";
 import { userLogin } from "@/features/users/user-actions";
-import { AuthCard, AuthShell, Fare, INK } from "../auth-shell";
+import CanAuthScene from "@/components/CanAuthScene";
+import { Fare, INK } from "../auth-shell";
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -60,8 +61,7 @@ function LoginForm() {
   };
 
   return (
-    <AuthShell>
-      <AuthCard tag="Welcome back" title="Sign in" aside={<Fare />}>
+    <CanAuthScene tag="Welcome back" title="Sign in" aside={<Fare />}>
         {registered && (
           <div className="mb-3 flex items-center gap-2.5 border-2 bg-[#e3f2ef] px-3 py-2" style={{ borderColor: INK }}>
             <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0e5b57]" />
@@ -69,10 +69,10 @@ function LoginForm() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3 lg:space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
           <div className="space-y-1">
             <Label htmlFor="email">Email address</Label>
-            <Input id="email" type="email" placeholder="you@opju.ac.in" autoComplete="email" className="lg:h-12 lg:text-base" {...register("email")} />
+            <Input id="email" type="email" placeholder="you@opju.ac.in" autoComplete="email" aria-invalid={!!errors.email} {...register("email")} />
             {errors.email && <p className="text-xs font-bold text-[#a1001a]">{errors.email.message}</p>}
           </div>
 
@@ -84,7 +84,8 @@ function LoginForm() {
                 type={showPassword ? "text" : "password"}
                 placeholder="••••••••"
                 autoComplete="current-password"
-                className="pr-11 lg:h-12 lg:text-base"
+                aria-invalid={!!errors.password}
+                className="pr-11"
                 {...register("password")}
               />
               <button
@@ -100,12 +101,12 @@ function LoginForm() {
           </div>
 
           {serverError && (
-            <div className="border-2 border-[#a1001a] bg-[#a1001a]/10 px-3 py-2">
+            <div role="alert" className="border-2 border-[#a1001a] bg-[#a1001a]/10 px-3 py-2">
               <p className="text-sm font-bold text-[#a1001a]">{serverError}</p>
             </div>
           )}
 
-          <Button type="submit" className="w-full lg:h-14 lg:text-lg" disabled={loading === true || entering} aria-busy={loading === true || entering}>
+          <Button type="submit" className="w-full" disabled={loading === true || entering} aria-busy={loading === true || entering}>
             {loading || entering ? (
               <span className="inline-flex items-center gap-2">
                 <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
@@ -115,12 +116,11 @@ function LoginForm() {
           </Button>
         </form>
 
-        <div className="mt-3 flex justify-between gap-3 text-xs font-bold sm:text-sm lg:mt-4 lg:text-base">
+        <div className="mt-3 flex justify-between gap-3 text-xs font-bold">
           <Link href="/auth/forgot-password" className="text-[#0e5b57] underline underline-offset-4 hover:text-[#a33517]">Forgot password?</Link>
           <Link href={`/auth/signup${searchParams.get("next") ? `?next=${encodeURIComponent(searchParams.get("next")!)}` : ""}`} className="text-[#a33517] underline underline-offset-4 hover:text-[#0e5b57]">No ticket? Sign up</Link>
         </div>
-      </AuthCard>
-    </AuthShell>
+    </CanAuthScene>
   );
 }
 

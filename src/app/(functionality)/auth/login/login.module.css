@@ -1,0 +1,163 @@
+/* Sign-in and password-reset scene (components/CanAuthScene):
+   - the red fabric is CSS: the poster's flat red, rgb(199,3,3), with its fine diagonal twill every ~5px;
+   - the desi collage (public/images/registration-frame left/right/bottom) is pinned to the screen's corners;
+   - in front, the "डाइट Coke" can held by a mehendi hand (can-hand.webp, cut out of the Canva poster), with the
+     form on the can. Everything on the can is placed in % of the can's own box, so it stays on the can at any size. */
+.scene {
+  --scene-height: max(560px, calc(100vh - var(--public-header-offset, 0px)));
+  --scene-height: max(560px, calc(100dvh - var(--public-header-offset, 0px)));
+  position: relative; isolation: isolate; color: #261a15;
+  background-color: #c70303;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(90,0,0,.10) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-45deg, rgba(255,70,50,.06) 0 1px, transparent 1px 5px);
+}
+:global(div.min-h-screen):has(> .scene) { min-height: 0; }
+/* an error adds a line: lift the form instead of growing the page */
+.scene:has(.content [role=alert]) .content { top: 22.5%; }
+
+.stage { position: relative; height: var(--scene-height); overflow: clip; }
+.artboard { position: absolute; inset: 0; }
+
+/* collage pieces: each covers the stage and is anchored to its own edge, so its art sits in that corner */
+.collage { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.collage:nth-of-type(1) { object-position: left bottom; }
+.collage:nth-of-type(2) { object-position: right top; }
+.collage:nth-of-type(3) { object-position: right bottom; }
+
+/* the can and hand, standing on the bottom edge */
+.can { position: absolute; left: 50%; bottom: 0; height: max(85.3%, min(520px, 100% - 70px)); aspect-ratio: 756 / 814; transform: translateX(-40.8%); } /* the can's body, not the box, is centred: the hand reaches further right */
+/* "डाइट Coke" as live text above the can (cream, deep red shadow, like the poster's painted lettering) */
+.brand { position: absolute; left: 40.8%; bottom: calc(100% + 1%); transform: translateX(-50%); margin: 0; white-space: nowrap; line-height: 1; font-size: calc(var(--scene-height) * .085); color: #f8e9c8; text-shadow: 0 3px 0 #7a0a0a, 0 8px 18px rgba(60,0,0,.45); letter-spacing: .01em; }
+.brand span + span { margin-left: .22em; }
+.art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(0 10px 18px rgba(60,0,0,.45)); }
+
+/* the form on the can's body */
+.content { position: absolute; left: 18.2%; top: 26.1%; width: 45.3%; padding: 0 6px; }
+.content h1 { font-size: 34px; line-height: 1; text-align: center; color: #840d16; margin: 0 0 8px; overflow-wrap: anywhere; }
+.subtitle { text-align: center; text-transform: uppercase; font-size: 12px; font-weight: 800; letter-spacing: .04em; margin-bottom: 16px; }
+.content label { font-size: 12px; text-transform: uppercase; font-weight: 800; }
+.content input { min-height: 44px; font-size: 16px; background: #fff9ed; color: #251b16; border: 1px solid #453b32; border-radius: 6px; }
+.content button[type=submit] { min-height: 46px; color: #20170c; background: #ffd026; border: 1px solid #21170e; border-radius: 5px; box-shadow: 2px 2px #e86b1d; font-weight: 900; text-transform: uppercase; letter-spacing: .1em; }
+.content :is(a,button,input):focus-visible { outline: 3px solid #9a1422; outline-offset: 3px; }
+.tag { text-align: center; margin: 0 0 4px; font-size: 10px; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: #a33517; }
+
+/* password reset: steps and a one-line description */
+.recoverySteps { display: flex; justify-content: center; gap: 20px; padding: 0; margin: 0 0 10px; list-style: none; font-size: 12px; color: #514137; }
+.recoverySteps [aria-current=step] { color: #840d16; font-weight: 800; text-decoration: underline; text-underline-offset: 4px; }
+.helper { font-size: 12px; line-height: 1.5; text-align: center; margin: 8px 0 14px; overflow-wrap: anywhere; color: #4a3026; }
+.helper a { color: #840d16; text-decoration: underline; }
+.recoveryStep { animation: recover-in 220ms both; }
+.scene:has(.recoverySteps) .content { top: 23.7%; }
+.scene:has(.recoverySteps) .content h1 { font-size: 30px; }
+.scene:has(.recoverySteps) .subtitle { margin-bottom: 10px; }
+.scene:has(.recoverySteps) .helper { margin: 6px 0 10px; }
+@keyframes recover-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .recoveryStep { animation: none; } }
+
+/* the fare / how-it-works card, kept from the old ticket: a tilted price tag right of the can on wide screens */
+.aside { position: absolute; left: 64%; top: 30%; width: 16.5%; padding: 12px 14px 14px; background: #f3e8cf; color: #1c1812; border: 3px solid #1c1812; border-radius: 12px; box-shadow: 0 6px 0 #1c1812; transform: rotate(3deg); }
+.aside::before { content: ""; position: absolute; top: 10px; right: 12px; width: 12px; height: 12px; border-radius: 50%; background: #b90d08; border: 2px solid #1c1812; } /* the tag's punched hole */
+.asideBelow { display: none; }
+/* Under 1100px the card can't sit beside the can, so it lies over the bottom of the hand. Everything is sized from
+   one unit, --u: 1vw on phones, smaller when the screen is short, so heading + can + form + card fit with no scroll. */
+@media (max-width: 1100px) {
+  /* --c: the form block's height (fixed px), --card-h: the card's; the can's top edge sits at 66px + 13u and the form
+     starts 45.4u below it, so this --u is the largest that keeps the form clear of the card. Never below 3px
+     (the form needs ~220px of can), in which case the stage grows and only that screen scrolls. */
+  .scene { --top: 66px; --bk: 13; --c: 340px; --card-h: 92px; --u: max(2.9px, min(1vw, (var(--scene-height) - var(--top) - 20px - var(--c) - var(--card-h)) / (var(--bk) + 45.4))); }
+  .scene:has(.recoverySteps) { --c: 320px; }
+  .scene:has(.asideBelow ol) { --card-h: 116px; }
+  .stage { height: max(var(--scene-height), calc(var(--top) + 20px + (var(--bk) + 45.4) * var(--u) + var(--c) + var(--card-h))); }
+  .aside { display: none; }
+  .can { bottom: auto; top: calc(var(--top) + var(--bk) * var(--u)); height: auto; width: calc(161.6 * var(--u)); }
+  .brand { font-size: calc(12 * var(--u)); }
+  .asideBelow { display: block; position: absolute; z-index: 1; left: 50%; bottom: 12px; translate: -50% 0; width: min(560px, calc(100% - 24px)); padding: 10px 12px 12px; background: #f3e8cf; color: #1c1812; border: 3px solid #1c1812; border-radius: 12px; box-shadow: 0 5px 0 #1c1812; }
+  .asideBelow :global(.grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* slim card: tighter tickets, one-line notes */
+  .asideBelow :global(.grid) > div { padding: 5px 9px 6px; }
+  .asideBelow :global(.grid) > div > p:nth-child(2) { font-size: 16px; }
+  .asideBelow :global(.grid) > div > p:last-child { flex-basis: 100%; font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .asideBelow { padding: 7px 10px 9px; }
+  .asideBelow > div > p:first-child { margin-bottom: 4px; }
+  .asideBelow ol { font-size: 11px; padding: 6px 10px; }
+  .asideBelow ol > li + li { margin-top: 2px; }
+}
+/* short screens (any width): the same form, packed tighter */
+@media (max-height: 780px) {
+  .scene { --c: 318px; }
+  .scene:has(.recoverySteps) { --c: 290px; }
+  .tag { margin-bottom: 2px; }
+  .content h1, .scene:has(.recoverySteps) .content h1 { font-size: 27px; margin-bottom: 4px; }
+  .subtitle { margin-bottom: 10px; }
+  .recoverySteps { margin-bottom: 6px; }
+  .helper, .scene:has(.recoverySteps) .helper { margin: 4px 0 8px; }
+  .content input { min-height: 40px; }
+  .content button[type=submit] { min-height: 42px; }
+  .content form > :not(:last-child) { margin-bottom: 9px; }
+  .content form label { margin-bottom: 0; }
+}
+@media (max-width: 700px) {
+  .scene { --card-h: 104px; }
+  .scene:has(.asideBelow ol) { --card-h: 130px; }
+  .content h1 { font-size: 30px; }
+  .scene:has(.recoverySteps) .content h1 { font-size: 26px; }
+  .recoverySteps { gap: 14px; }
+}
+
+/* ---- controls ---- */
+.content h1:focus { outline: none; } /* focused on load for screen readers; no box around the title */
+.content input { transition: border-color 150ms ease, box-shadow 150ms ease; }
+.content input:focus-visible { outline: none; border-color: #840d16; box-shadow: 0 0 0 3px rgba(255,208,38,.75); }
+.content input[aria-invalid=true] { border-color: #a1001a; }
+.content input:autofill { box-shadow: inset 0 0 0 100px #fff9ed; }
+.content input:autofill:focus-visible { box-shadow: inset 0 0 0 100px #fff9ed, 0 0 0 3px rgba(255,208,38,.75); }
+/* show/hide password: a 40px target instead of the bare 16px icon */
+.content input + button[type=button] { right: 2px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 6px; color: #5a4a3f; transition: color 150ms ease, background-color 150ms ease; }
+.content input + button[type=button]:hover { color: #1c1812; background: rgba(132,13,22,.08); }
+/* the yellow button: lifts on hover, presses into its shadow */
+.content button[type=submit] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 160ms cubic-bezier(.23,1,.32,1), box-shadow 160ms cubic-bezier(.23,1,.32,1), background-color 150ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  .content button[type=submit]:hover:not(:disabled) { background: #ffdb4d; transform: translate(-1px, -1px); box-shadow: 3px 3px #e86b1d; }
+}
+.content button[type=submit]:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 #e86b1d; transition-duration: 60ms; }
+.content button[type=submit]:disabled { opacity: 1; cursor: progress; background: #f6d977; }
+.content button[aria-busy=true] { letter-spacing: .04em; }
+.content a { padding-block: 6px; transition: color 150ms ease; -webkit-tap-highlight-color: transparent; } /* taller tap target, same layout */
+.content [role=alert] { animation: alert-in 180ms cubic-bezier(.23,1,.32,1) both; }
+@keyframes alert-in { from { opacity: 0; transform: translateY(-4px); } }
+
+/* ---- one entrance: the collage settles, the hand brings the can up, the fare tag swings in ---- */
+.collage { animation: fade-in 500ms ease-out both; }
+.can { animation: can-in 600ms cubic-bezier(.23,1,.32,1) 80ms both; }
+.aside { animation: tag-in 450ms cubic-bezier(.23,1,.32,1) 380ms both; }
+.asideBelow { animation: tag-in-below 450ms cubic-bezier(.23,1,.32,1) 380ms both; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes can-in { from { opacity: 0; translate: 0 32px; } }
+@keyframes tag-in { from { opacity: 0; translate: 0 -12px; } }
+@keyframes tag-in-below { from { opacity: 0; translate: -50% 12px; } }
+@media (prefers-reduced-motion: reduce) {
+  .collage, .can, .aside, .asideBelow, .content [role=alert] { animation: none; }
+  .content button[type=submit], .content input { transition: none; }
+}
+
+/* very short phones: the heading tucks a little closer to the can */
+@media (max-width: 700px) and (max-height: 700px) {
+  .scene { --top: 58px; --bk: 11; }
+  .brand { font-size: calc(10.5 * var(--u)); }
+}
+/* the two links under the button stay on one line on narrow cans */
+@media (max-width: 700px) { .content > div:last-child:has(> a) { font-size: 11px; white-space: nowrap; gap: 8px; } }
+/* an error makes the form taller: under the can, the card steps aside until it's fixed */
+@media (max-width: 1100px) {
+  .asideBelow { transition: opacity 180ms ease, translate 220ms cubic-bezier(.23,1,.32,1); }
+  .scene:has(.content [role=alert], .content input[aria-invalid=true]) .asideBelow { opacity: 0; translate: -50% 24px; pointer-events: none; animation: none; }
+}
+.scene { overflow: clip; } /* the card's slide-away never adds scroll */
+@media (max-width: 700px) {
+  /* links as small cream tickets: readable whether they land on the can or on the hand */
+  .content > div:last-child:has(> a) { margin-top: 8px; }
+  .content > div:last-child:has(> a) > a { padding: 3px 7px; background: #fff9ed; border: 1px solid #453b32; border-radius: 4px; text-decoration: none; }
+  .content [role=alert] { padding: 4px 8px; }
+  .content [role=alert] p { font-size: 12px; line-height: 1.3; }
+}

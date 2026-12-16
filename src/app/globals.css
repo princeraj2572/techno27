@@ -76,8 +76,12 @@
 }
 
 html {
+  /* height of the fixed top navbar: auth scenes size themselves to the screen below it; on phones the
+     controls float over the page instead (mobile-menu.tsx), so nothing to subtract */
+  --public-header-offset: 64px;
   scroll-behavior: smooth;
 }
+@media (max-width: 767.98px) { html { --public-header-offset: 0px; } }
 
 body {
   min-height: 100vh;
