@@ -42,5 +42,10 @@ export async function connectToDatabase() {
     });
   }
 
-  cached.conn = await cached.promise;
+  try {
+    cached.conn = await cached.promise;
+  } catch (e) {
+    cached.promise = null; // a failed attempt (e.g. a network blip) must not be replayed to every later request
+    throw e;
+  }
 }
