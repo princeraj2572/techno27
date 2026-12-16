@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/user-error";
 import { requireUser } from "@/lib/require-role";
 import { connectToDatabase } from "@/lib/mongodb";
 import { ITeam, Team } from "@/features/teams/team.model";
@@ -19,7 +20,7 @@ export async function getParticipatingTeams() {
   await connectToDatabase();
 
   const user = await getUser();
-  if (!user) throw new Error("User not found");
+  if (!user) throw new UserError("Please sign in again.");
 
   const teams = await Team.find({ members: user.email }).lean<ITeam[]>();
 
@@ -29,8 +30,8 @@ export async function getParticipatingTeams() {
         .select("fullName email role")
         .lean<{ fullName: string; email: string; role: string }>();
       const event = await Event.findById(team.event)
-        .select("name")
-        .lean<{ name: string }>();
+        .select("name mainEvent")
+        .lean<{ name: string; mainEvent?: string }>();
       const members = await User.find({ email: { $in: team.members } })
         .select("fullName email role")
         .lean<{ fullName: string; email: string; role: string }[]>();
@@ -50,7 +51,7 @@ export async function getInvitedTeams() {
   await connectToDatabase();
 
   const user = await getUser();
-  if (!user) throw new Error("User not found");
+  if (!user) throw new UserError("Please sign in again.");
 
   const invites = await Invitation.find({ inviteeEmail: user.email }).lean<IInvitation[]>();
 
@@ -81,13 +82,13 @@ export async function removeTeamMemberAction(teamId: string, memberEmail: string
   await connectToDatabase();
 
   const user = await getUser();
-  if (!user) throw new Error("User not found");
+  if (!user) throw new UserError("Please sign in again.");
 
   const team = await Team.findById(teamId);
-  if (!team) throw new Error("Team not found");
-  if (team.leader !== user.email) throw new Error("Only the team leader can remove members");
-  if (memberEmail === team.leader) throw new Error("Cannot remove the team leader");
-  if (!team.members.includes(memberEmail)) throw new Error("User is not a member of this team");
+  if (!team) throw new UserError("This team no longer exists. Refresh the page.");
+  if (team.leader !== user.email) throw new UserError("Only the team leader can remove members");
+  if (memberEmail === team.leader) throw new UserError("The team leader can't be removed.");
+  if (!team.members.includes(memberEmail)) throw new UserError("They're no longer in this team. Refresh the page.");
 
   team.members = team.members.filter((m: string) => m !== memberEmail);
   await team.save();
@@ -102,12 +103,12 @@ export async function leaveTeamAction(teamId: string) {
   await connectToDatabase();
 
   const user = await getUser();
-  if (!user) throw new Error("User not found");
+  if (!user) throw new UserError("Please sign in again.");
 
   const team = await Team.findById(teamId);
-  if (!team) throw new Error("Team not found");
-  if (team.leader === user.email) throw new Error("Leader cannot leave — delete the team instead");
-  if (!team.members.includes(user.email)) throw new Error("You are not a member of this team");
+  if (!team) throw new UserError("This team no longer exists. Refresh the page.");
+  if (team.leader === user.email) throw new UserError("You lead this team, so you can't leave it. Delete the team instead.");
+  if (!team.members.includes(user.email)) throw new UserError("You're no longer in this team. Refresh the page.");
 
   team.members = team.members.filter((m: string) => m !== user.email);
   await team.save();
@@ -122,13 +123,13 @@ export async function deleteTeamAction(teamId: string) {
   await connectToDatabase();
 
   const user = await getUser();
-  if (!user) throw new Error("User not found");
+  if (!user) throw new UserError("Please sign in again.");
 
   const team = await Team.findById(teamId);
-  if (!team) throw new Error(`Team with ID ${teamId} not found`);
+  if (!team) throw new UserError("This team no longer exists. Refresh the page.");
 
   if (team.leader !== user.email) {
-    throw new Error("Only the team leader can delete teams");
+    throw new UserError("Only the team leader can delete teams");
   }
 
   await User.updateMany({ email: { $in: team.members } }, { $pull: { teams: teamId } });

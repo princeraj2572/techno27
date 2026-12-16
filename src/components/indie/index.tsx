@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { RegisterLink } from "@/components/events/register-link";
 import { CastStage } from "./cast-stage";
 import { PanelPins } from "./panel-pins";
 import { Abril_Fatface, Barlow_Condensed, Dela_Gothic_One, Lora, Sarpanch, Yatra_One } from "next/font/google";
@@ -459,7 +460,7 @@ export function SiteFooter() {
           <img src="/images/brand/logo.webp" alt="Techno-aiMBiAtion 2027" className="w-44 sm:w-52" />
           <p className="mt-3 text-base text-[#f5edd8]/85">Where innovation meets culture</p>
           <p className="mt-3 -rotate-2 border-2 border-dashed border-[#f5c928] px-3 py-1 text-sm font-extrabold uppercase tracking-widest text-[#f5c928]">16–18 Feb 2027</p>
-          <Link href="/auth/signup" className="press mt-5 inline-flex min-h-11 items-center border-2 border-[#f5edd8] bg-[#ff6a00] px-5 text-sm font-extrabold uppercase tracking-widest text-black shadow-[4px_4px_0_0_#f5c928] transition hover:-translate-y-0.5">Register now</Link>
+          <RegisterLink className="press mt-5 inline-flex min-h-11 items-center border-2 border-[#f5edd8] bg-[#ff6a00] px-5 text-sm font-extrabold uppercase tracking-widest text-black shadow-[4px_4px_0_0_#f5c928] transition hover:-translate-y-0.5">Register now</RegisterLink>
         </div>
 
         {/* explore */}

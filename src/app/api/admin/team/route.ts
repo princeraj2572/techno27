@@ -1,3 +1,4 @@
+import { canRegister } from "@/features/events/status-ui";
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Team } from "@/features/teams/team.model";
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
 
   const event = await Event.findById(eventId);
   if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
-  if (event.status !== "REGISTRATION_OPEN") {
+  if (!canRegister(event.status)) {
     return NextResponse.json({ error: "Registration is not open for this event" }, { status: 400 });
   }
 

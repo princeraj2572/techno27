@@ -8,14 +8,15 @@ import { ITeam, Team } from "@/features/teams/team.model";
 import { IUser, User } from "@/features/users/user.model";
 import { Invitation } from "@/features/teams/invitation.model";
 import { AuditLog } from "@/features/management/auditLog.model";
-import { MAX_EXTERNAL_EVENTS } from "@/features/events/data/seed-events";
+import { hasEventCap, MAX_FEST_EVENTS } from "@/features/events/data/seed-events";
 import { getUser } from "@/features/users/user-actions";
 import { requireRole, requireSelfOrStaff, STAFF } from "@/lib/require-role";
 import { CheckIn } from "@/features/checkin/checkIn.model";
 import { duesFor, syncClearance } from "@/features/payments/dues";
 import { sendNoticeEmail } from "@/lib/mailer";
 import { timingSafeEqual } from "crypto";
-import { ALL_STATUSES } from "@/features/events/status-ui";
+import { UserError } from "@/lib/user-error";
+import { ALL_STATUSES, canRegister } from "@/features/events/status-ui";
 
 export async function getAllEventsAction() {
   await connectToDatabase();
@@ -118,21 +119,21 @@ export async function getPendingInvitesAction() {
   return JSON.parse(JSON.stringify({ invites: eventIds }));
 }
 
-export async function submitEventsAction(data: { eventIds: string[] }) {
+async function registerEvents(data: { eventIds: string[] }) {
   await connectToDatabase();
   const user = await getUser();
-  if (!user) throw new Error("User not found");
+  if (!user) throw new UserError("Please sign in again.");
 
   const existingUser = await User.findOne({ email: user.email });
-  if (!existingUser) throw new Error("User not found");
+  if (!existingUser) throw new UserError("Please sign in again.");
 
   data = { eventIds: [...new Set(data.eventIds)].filter((id) => Types.ObjectId.isValid(id)) };
-  if (!data.eventIds.length) throw new Error("Pick at least one event");
+  if (!data.eventIds.length) throw new UserError("Pick at least one event");
   // Already in a team for one of these events (as leader or member)?
   const dup = await Team.findOne({ event: { $in: data.eventIds }, $or: [{ leader: existingUser.email }, { members: existingUser.email }] }).select("event").lean<{ event: Types.ObjectId }>();
   if (dup) {
     const name = (await Event.findById(dup.event).select("name").lean<IEvent>())?.name ?? "this event";
-    throw new Error(`You are already registered for "${name}".`);
+    throw new UserError(`You are already registered for "${name}".`);
   }
 
   const events = await Event.find({ _id: { $in: data.eventIds } });
@@ -140,10 +141,10 @@ export async function submitEventsAction(data: { eventIds: string[] }) {
 
   for (const eventId of data.eventIds) {
     const event = eventsById.get(eventId);
-    if (!event) throw new Error(`Event with ID ${eventId} not found`);
+    if (!event) throw new UserError("An event in your cart no longer exists. Refresh the page and try again.");
 
-    if (event.status !== "REGISTRATION_OPEN") {
-      throw new Error(`Registration for "${event.name}" is not open`);
+    if (!canRegister(event.status)) {
+      throw new UserError(`Registration for "${event.name}" is closed right now. Remove it from your cart to register the rest.`);
     }
   }
 
@@ -154,7 +155,7 @@ export async function submitEventsAction(data: { eventIds: string[] }) {
   eventsWithCap.forEach((event, i) => {
     const approxParticipants = teamCounts[i] * event.teamSize;
     if (approxParticipants >= event.maxParticipants!) {
-      throw new Error(`"${event.name}" is full`);
+      throw new UserError(`"${event.name}" is full. Remove it from your cart to register the rest.`);
     }
   });
 
@@ -164,8 +165,8 @@ export async function submitEventsAction(data: { eventIds: string[] }) {
   const allEventsArray = [...userEvents, ...data.eventIds];
   const mainEventsCount = await getParticipatingEventsCountAction(allEventsArray);
 
-  if (existingUser.role === "EXTERNAL_USER" && mainEventsCount.eventCount > MAX_EXTERNAL_EVENTS) {
-    throw new Error(`External participants cannot register for more than ${MAX_EXTERNAL_EVENTS} events.`);
+  if (hasEventCap(existingUser.role) && mainEventsCount.eventCount > MAX_FEST_EVENTS) {
+    throw new UserError(`You can join at most ${MAX_FEST_EVENTS} fest events.`);
   }
 
   const newTeams = await Team.insertMany(
@@ -184,7 +185,19 @@ export async function submitEventsAction(data: { eventIds: string[] }) {
 
   await existingUser.save();
   await syncClearance([existingUser.email]); // registering adds to what they owe
-  return { success: true };
+  return { success: true as const };
+}
+
+/** Register the signed-in participant for the events in their cart. Returns the reason instead of throwing:
+ *  production hides thrown server-action messages, and these are written for the participant. */
+export async function submitEventsAction(data: { eventIds: string[] }): Promise<{ success: true } | { success: false; error: string }> {
+  try {
+    return await registerEvents(data);
+  } catch (e) {
+    if (e instanceof UserError) return { success: false, error: e.message };
+    console.error("Event registration failed:", e);
+    return { success: false, error: "Registration failed. Please try again." };
+  }
 }
 
 /** How many different fest events these DB events belong to; and whether `newEventId`'s fest event is already among them. */
@@ -319,7 +332,7 @@ export async function getMyRegistrationsAction() {
     .lean<{ _id: Types.ObjectId; event: Types.ObjectId; leader: string; members: string[] }[]>();
   return {
     role: me.role,
-    maxFestEvents: me.role === "EXTERNAL_USER" ? MAX_EXTERNAL_EVENTS : null,
+    maxFestEvents: hasEventCap(me.role) ? MAX_FEST_EVENTS : null,
     // external participants: confirmed payments and what they owe, for the warning before leaving an event
     ...(me.role === "EXTERNAL_USER" ? await duesFor(me.email).then((d) => ({ paid: d.acknowledged, owed: d.payable })) : { paid: 0, owed: 0 }),
     registrations: teams.map((t) => ({ eventId: String(t.event), teamId: String(t._id), isLeader: t.leader === me.email, members: t.members.length })),

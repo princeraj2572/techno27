@@ -35,7 +35,7 @@ export const STATUS_STAGES: { name: string; items: StatusDef[] }[] = [
   {
     name: "Fest day",
     items: [
-      { status: "EVENT_LIVE", title: "Live", does: "The event is running. Event managers check people in.", fill: "#f5c928", ink: "#1c1812" },
+      { status: "EVENT_LIVE", title: "Live", does: "The event is running. Participants can still register; event managers check people in.", fill: "#f5c928", ink: "#1c1812" },
       { status: "COMPLETED", title: "Completed", does: "The event is over. Registration and check-in end.", fill: "#8a7f6c", ink: "#ffffff",
         confirm: "Mark as completed? Registration and check-in end." },
     ],
@@ -53,3 +53,6 @@ export const CANCEL_STATUS: StatusDef = { status: "CANCELLED", title: "Cancelled
 
 export const ALL_STATUSES: StatusDef[] = [...STATUS_STAGES.flatMap((s) => s.items), CANCEL_STATUS];
 export const statusDef = (s: string) => ALL_STATUSES.find((d) => d.status === s);
+
+// Participants can register (and teams can change) while registration is open and while the event is live.
+export const canRegister = (status: string) => status === "REGISTRATION_OPEN" || status === "EVENT_LIVE";

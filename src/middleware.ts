@@ -13,10 +13,10 @@ const protectedPaths = [
 // Behind Nginx, request.url's host is the internal localhost:3000 (Next ignores Host / X-Forwarded-Host when
 // building it), so redirects built from it send visitors to localhost. Build them from the address the visitor
 // actually used: Nginx forwards Host, and X-Forwarded-Proto once HTTPS is on. (Next rejects relative Locations.)
-function redirectTo(request: NextRequest, path: string) {
+function redirectTo(request: NextRequest, path: string, next?: string) {
   const url = request.nextUrl.clone();
   url.pathname = path;
-  url.search = "";
+  url.search = next ? `?next=${encodeURIComponent(next)}` : "";
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
   if (host) {
     url.host = host;
@@ -35,7 +35,7 @@ export async function middleware(request: NextRequest) {
 
   const token = request.cookies.get("auth-token")?.value;
   if (!token) {
-    return redirectTo(request, "/auth/login");
+    return redirectTo(request, "/auth/login", pathname);
   }
 
   let payload: { userId?: string; email?: string; role?: string };
@@ -44,7 +44,7 @@ export async function middleware(request: NextRequest) {
     const { payload: decoded } = await jwtVerify(token, secret);
     payload = decoded as typeof payload;
   } catch {
-    return redirectTo(request, "/auth/login");
+    return redirectTo(request, "/auth/login", pathname);
   }
 
   const role = payload.role;

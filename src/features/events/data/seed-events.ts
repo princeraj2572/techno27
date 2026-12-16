@@ -11,8 +11,9 @@
 import { ALL_EVENTS } from "@/features/events/data/all-events";
 import { SOLO_FEE_1, TEAM_FEE } from "@/features/payments/payment-constants";
 
-/** An external participant may join at most this many different fest events (sub-events of one fest event count once). */
-export const MAX_EXTERNAL_EVENTS = 7;
+/** A participant (OPJU student or external) may join at most this many different fest events (sub-events of one fest event count once). */
+export const MAX_FEST_EVENTS = 7;
+export const hasEventCap = (role?: string) => role === "EXTERNAL_USER" || role === "INTERNAL_USER";
 
 // `slug` pins an existing database id when a competition is renamed (ids are made from the name), so its
 // registrations stay attached; leave it out for new competitions.

@@ -11,6 +11,7 @@ export async function POST(req: NextRequest) {
     const { token, eventIds } = await req.json();
     await impersonate(token);
     const result = await submitEventsAction({ eventIds });
+    if (!result.success) throw new Error(result.error);
     const user = await getUser();
     return NextResponse.json({ success: true, result, teamIds: user?.teams ?? [] });
   } catch (e) {

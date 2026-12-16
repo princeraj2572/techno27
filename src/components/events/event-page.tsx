@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { RegisterLink } from "./register-link";
+import { EventBackLink } from "./back-link";
 import { EventJsonLd } from "@/components/seo/json-ld";
 import { SideCast } from "@/components/home/side-cast";
 import { EVENT_TADKA } from "./event-tadka";
@@ -55,9 +57,7 @@ export async function EventPage({ event }: { event: EventData }) {
 
         {/* back link first, above the stamp on phones and above the whole hero on larger screens */}
         <div className="relative mx-auto max-w-5xl px-4 pt-5 sm:px-6 sm:pt-8">
-          <Link href="/events" className="inline-flex items-center gap-1.5 border-2 px-3 py-1.5 text-base font-bold uppercase tracking-wider transition hover:-translate-y-0.5 sm:text-lg" style={{ color: t.ink, borderColor: t.ink }}>
-            <ArrowLeft className="h-5 w-5" /> All events
-          </Link>
+          <EventBackLink slug={event.slug} className="inline-flex items-center gap-1.5 border-2 px-3 py-1.5 text-base font-bold uppercase tracking-wider transition hover:-translate-y-0.5 sm:text-lg" style={{ color: t.ink, borderColor: t.ink }} />
         </div>
 
         <div className="relative mx-auto grid max-w-5xl items-center gap-10 px-4 pb-8 pt-6 sm:px-6 sm:pb-14 sm:pt-8 md:grid-cols-[1fr_auto] md:gap-12">
@@ -103,7 +103,7 @@ export async function EventPage({ event }: { event: EventData }) {
             </div>
 
             <div className="flex flex-wrap gap-3 pt-1">
-              <Link href="/auth/signup" className="inline-block px-6 py-3 text-base font-bold uppercase tracking-widest transition hover:-translate-y-0.5 sm:px-8 sm:text-lg" style={pill}>Register now</Link>
+              <RegisterLink slug={event.slug} className="inline-block px-6 py-3 text-base font-bold uppercase tracking-widest transition hover:-translate-y-0.5 sm:px-8 sm:text-lg" style={pill}>Register now</RegisterLink>
               {event.subEvents.length > 0 && (
                 <a href="#lineup" className="inline-block border-2 px-6 py-3 text-base font-bold uppercase tracking-widest sm:px-8 sm:text-lg transition hover:-translate-y-0.5" style={{ borderColor: t.ink }}>See the lineup</a>
               )}
@@ -208,7 +208,7 @@ export async function EventPage({ event }: { event: EventData }) {
             <p className="text-xs font-bold uppercase tracking-[0.3em] opacity-60">Admit one · {culture?.state}</p>
             <h2 className={`mt-2 text-4xl sm:text-5xl ${serif.className}`}>Join {event.name}</h2>
             <p className="mt-2 text-lg leading-snug sm:text-xl">Sign up with your OPJU email for free entry, then pick this event from your dashboard.</p>
-            <Link href="/auth/signup" className="mt-5 inline-block px-8 py-3 text-lg font-bold uppercase tracking-widest transition hover:-translate-y-0.5" style={pill}>Register now</Link>
+            <RegisterLink slug={event.slug} className="mt-5 inline-block px-8 py-3 text-lg font-bold uppercase tracking-widest transition hover:-translate-y-0.5" style={pill}>Register now</RegisterLink>
           </div>
           </div>
 

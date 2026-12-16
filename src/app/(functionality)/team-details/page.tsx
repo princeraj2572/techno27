@@ -1,16 +1,16 @@
 "use client";
+// My teams, laid out like Browse events: one card per fest event (its name is the heading), your teams for
+// its competitions inside. Team spots read as punches: filled = member, dashed = invite sent, empty = open.
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { getParticipatingTeams, getInvitedTeams, deleteTeamAction, leaveTeamAction, getCurrentUserEmailAction, removeTeamMemberAction, checkUserExistsAction } from "@/features/teams/team-actions";
-import { sendTeamInviteAction, acceptInviteAction, rejectInviteAction, cancelInviteAction } from "@/features/teams/invite-actions";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
-import { AlertCircle, Users, UserPlus, CheckCircle2, X, Clock, Trash2, LogOut } from "lucide-react";
 import Link from "next/link";
+import { ArrowRight, ArrowUpRight, CheckCircle2, Clock, Mail, Users } from "lucide-react";
+import { getParticipatingTeams, getInvitedTeams, getCurrentUserEmailAction, checkUserExistsAction } from "@/features/teams/team-actions";
+import { answerInvite, cancelInvite as cancelInviteRequest, deleteTeam, inviteTeammate, leaveTeam, removeTeammate } from "@/features/teams/team-ui-actions";
+import { ALL_EVENTS } from "@/features/events/data/all-events";
 import AppShell from "@/components/layout/app-shell";
 import { display } from "@/components/indie";
+import { CARD_UI, INSET } from "@/components/indie/gold-poster";
 
 type Member = { fullName: string; email: string; role: string };
 type PendingInvite = { _id: string; inviteeEmail: string };
@@ -19,8 +19,7 @@ type Team = {
   leader: string;
   members: Member[];
   size: number;
-  event?: { _id: string; name: string };
-  invites?: string[];
+  event?: { _id: string; name: string; mainEvent?: string };
   pendingInvites?: PendingInvite[];
 };
 type Invite = {
@@ -34,472 +33,257 @@ type Invite = {
   };
 };
 
-function ConfirmDialog({
-  open, title, description, confirmLabel, onConfirm, onCancel, danger,
-}: {
-  open: boolean;
-  title: string;
-  description: string;
-  confirmLabel: string;
-  onConfirm: () => void;
-  onCancel: () => void;
-  danger?: boolean;
+const PRESS = "transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]";
+const PRIMARY = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border-[3px] border-[#1c1812] bg-[#0f6b63] px-5 text-sm font-extrabold uppercase text-white shadow-[0_3px_0_#1c1812] disabled:opacity-50 ${PRESS}`;
+const SECONDARY = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border-2 border-[#1c1812] bg-white px-4 text-sm font-extrabold text-[#1c1812] hover:bg-[#fff1c2] disabled:opacity-50 ${PRESS}`;
+const QUIET = "min-h-11 px-1 text-sm font-bold underline-offset-4 hover:underline disabled:opacity-50";
+const OFFLINE = "We couldn't reach the server. Check your internet and try again.";
+
+function ConfirmDialog({ open, title, description, confirmLabel, onConfirm, onCancel }: {
+  open: boolean; title: string; description: string; confirmLabel: string; onConfirm: () => void; onCancel: () => void;
 }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [open, onCancel]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
-      <div className="absolute inset-0 bg-black/40" onClick={onCancel} />
-      <div className="relative bg-white text-[#1a0505] rounded-2xl border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] max-w-sm w-full p-6 space-y-4">
-        <h2 className="text-base font-bold text-[#1a0505]">{title}</h2>
-        <p className="text-sm text-black/55 leading-relaxed">{description}</p>
-        <div className="flex gap-3 justify-end">
-          <Button size="sm" variant="outline" onClick={onCancel} className="rounded-none border-2 border-black bg-transparent text-black hover:bg-black/10">Cancel</Button>
-          <Button
-            size="sm"
-            onClick={onConfirm}
-            className={`rounded-none border-2 border-black text-white ${danger ? "bg-[#a1001a] hover:bg-[#7a0013]" : "bg-[#7a1c1c] hover:bg-[#5a1212]"}`}
-          >
-            {confirmLabel}
-          </Button>
+    <div className="fixed inset-0 z-[70] flex items-end justify-center p-4 sm:items-center">
+      <div className="absolute inset-0 bg-black/60" onClick={onCancel} />
+      <div role="alertdialog" aria-modal="true" aria-label={title} className={`${CARD_UI} relative w-full max-w-sm space-y-3 p-5`}>
+        <h2 className={`text-2xl text-[#1c1812] ${display.className}`}>{title}</h2>
+        <p className="text-sm leading-relaxed text-black/70">{description}</p>
+        <div className="flex flex-wrap justify-end gap-2 pt-1">
+          <button onClick={onCancel} autoFocus className={SECONDARY}>Keep it</button>
+          <button onClick={onConfirm} className={`inline-flex min-h-11 items-center rounded-full border-2 border-[#1c1812] bg-[#c8421f] px-4 text-sm font-extrabold text-white ${PRESS}`}>{confirmLabel}</button>
         </div>
       </div>
     </div>
   );
 }
 
-function TeamCard({
-  team, currentEmail, onDelete, onInviteSent,
-}: {
-  team: Team;
-  currentEmail: string;
-  onDelete: (id: string) => void;
-  onInviteSent: () => void;
+/** Team spots as punches: filled = member, dashed = invite sent, empty = open. */
+function Spots({ members, pending, size }: { members: number; pending: number; size: number }) {
+  return (
+    <span className="flex flex-wrap gap-1" aria-hidden>
+      {Array.from({ length: size }, (_, i) => (
+        <span key={i} className={`h-3.5 w-3.5 rounded-full border-2 ${i < members ? "border-[#1c1812] bg-[#0f6b63]" : i < members + pending ? "border-dashed border-[#1c1812] bg-[#fff1c2]" : "border-[#1c1812]/40 bg-transparent"}`} />
+      ))}
+    </span>
+  );
+}
+
+function TeamRow({ team, title, currentEmail, onGone, onChanged }: {
+  team: Team; title: string; currentEmail: string; onGone: (id: string) => void; onChanged: () => void;
 }) {
-  const [inviteEmail, setInviteEmail]       = useState("");
-  const [inviteMsg, setInviteMsg]           = useState<{ type: "ok" | "err" | "info"; text: string } | null>(null);
-  const [invitePreview, setInvitePreview]   = useState<string | null>(null); // resolved user's fullName
-  const [validating, setValidating]         = useState(false);
-  const [actionLoading, setActionLoading]   = useState(false);
-  const [inviting, setInviting]             = useState(false);
-  const [cancelingId, setCancelingId]       = useState<string | null>(null);
-  const [removingEmail, setRemovingEmail]   = useState<string | null>(null);
-  const [pendingInvites, setPendingInvites] = useState<PendingInvite[]>(team.pendingInvites ?? []);
-  const [members, setMembers]               = useState<Member[]>(team.members);
-  const [confirm, setConfirm]               = useState<null | "delete" | "leave" | string>(null); // string = remove memberEmail
-  const [inviteOpenSlot, setInviteOpenSlot] = useState<number | null>(null);
+  const [members, setMembers] = useState<Member[]>(team.members);
+  const [pending, setPending] = useState<PendingInvite[]>(team.pendingInvites ?? []);
+  const [email, setEmail] = useState("");
+  const [found, setFound] = useState<string | null>(null); // the invitee's name once their account is found
+  const [checking, setChecking] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null); // which action is running
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [confirm, setConfirm] = useState<null | "delete" | "leave" | { remove: Member }>(null);
 
-  const isLeader     = team.leader === currentEmail;
-  const confirmedPct = Math.round((members.length / team.size) * 100);
-  const claimedPct   = Math.min(Math.round(((members.length + pendingInvites.length) / team.size) * 100), 100);
-  const isFull       = (members.length + pendingInvites.length) >= team.size;
+  const isLeader = team.leader === currentEmail;
+  const solo = team.size <= 1;
+  const open = team.size - members.length - pending.length;
+  const eventName = team.event?.name ?? "this event";
 
-  async function handleEmailChange(val: string) {
-    setInviteEmail(val);
-    setInvitePreview(null);
-    setInviteMsg(null);
-    if (!val.includes("@")) return;
-    setValidating(true);
+  async function lookUp(val: string) {
+    setEmail(val); setFound(null); setNote(null);
+    if (!/^\S+@\S+\.\S+$/.test(val.trim())) return;
+    setChecking(true);
     try {
       const { exists, fullName } = await checkUserExistsAction(val.trim());
-      if (exists) {
-        setInvitePreview(fullName ?? null);
-        setInviteMsg({ type: "info", text: `✓ Found: ${fullName}` });
-      } else {
-        setInviteMsg({ type: "err", text: "No account found with this email" });
-      }
-    } catch { /* silent */ } finally {
-      setValidating(false);
-    }
+      if (exists) setFound(fullName ?? val.trim());
+      else setNote({ ok: false, text: "No account uses this email. Your teammate needs to sign up first." });
+    } catch { /* keep quiet while typing */ } finally { setChecking(false); }
   }
 
-  async function handleInvite(slotIndex?: number) {
-    if (!inviteEmail.trim()) return;
-    if (!invitePreview) {
-      setInviteMsg({ type: "err", text: "Verify the email first — user must be registered" });
-      return;
-    }
-    setInviting(true);
-    setInviteMsg(null);
+  async function invite() {
+    if (!found) return;
+    setBusy("invite"); setNote(null);
     try {
-      const result = await sendTeamInviteAction({ teamId: team._id, inviteeEmail: inviteEmail.trim() });
-      setPendingInvites((prev) => [
-        ...prev,
-        { _id: String(result.invite._id), inviteeEmail: inviteEmail.trim() },
-      ]);
-      setInviteEmail("");
-      setInvitePreview(null);
-      setInviteOpenSlot(null);
-      onInviteSent();
-    } catch (e: unknown) {
-      setInviteMsg({ type: "err", text: (e as Error).message });
-      void slotIndex;
-    } finally {
-      setInviting(false);
-    }
+      const res = await inviteTeammate(team._id, email.trim());
+      if (!res.ok) { setNote({ ok: false, text: res.error }); return; }
+      setPending((p) => [...p, { _id: res.data.inviteId, inviteeEmail: email.trim() }]);
+      setNote({ ok: true, text: `Invite sent to ${found}. They'll see it in My teams.` });
+      setEmail(""); setFound(null);
+      onChanged();
+    } catch {
+      setNote({ ok: false, text: OFFLINE });
+    } finally { setBusy(null); }
   }
 
-  async function handleRemoveMember(memberEmail: string) {
-    setRemovingEmail(memberEmail);
+  async function cancelInvite(id: string) {
+    setBusy(id); setNote(null);
+    try {
+      const res = await cancelInviteRequest(id);
+      if (res.ok) setPending((p) => p.filter((i) => i._id !== id));
+      else setNote({ ok: false, text: res.error });
+    } catch { setNote({ ok: false, text: OFFLINE }); }
+    finally { setBusy(null); }
+  }
+
+  async function confirmed() {
+    const c = confirm;
     setConfirm(null);
+    if (!c) return;
+    setBusy(typeof c === "string" ? c : c.remove.email); setNote(null);
     try {
-      await removeTeamMemberAction(team._id, memberEmail);
-      setMembers((prev) => prev.filter((m) => m.email !== memberEmail));
-    } catch (e: unknown) {
-      alert((e as Error).message);
-    } finally {
-      setRemovingEmail(null);
-    }
-  }
-
-  async function handleCancelInvite(inviteId: string) {
-    setCancelingId(inviteId);
-    try {
-      await cancelInviteAction(inviteId);
-      setPendingInvites((prev) => prev.filter((i) => i._id !== inviteId));
-    } catch (e: unknown) {
-      alert((e as Error).message);
-    } finally {
-      setCancelingId(null);
-    }
-  }
-
-  async function handleConfirmed() {
-    const current = confirm;
-    setConfirm(null);
-    if (current === "delete" || current === "leave") {
-      setActionLoading(true);
-      try {
-        if (isLeader) { await deleteTeamAction(team._id); }
-        else          { await leaveTeamAction(team._id); }
-        onDelete(team._id);
-      } catch (e: unknown) {
-        alert((e as Error).message);
-      } finally {
-        setActionLoading(false);
-      }
-    } else if (current) {
-      // current is the member email to remove
-      await handleRemoveMember(current);
-    }
+      const res = c === "delete" ? await deleteTeam(team._id) : c === "leave" ? await leaveTeam(team._id) : await removeTeammate(team._id, c.remove.email);
+      if (!res.ok) { setNote({ ok: false, text: res.error }); return; }
+      if (typeof c === "string") onGone(team._id);
+      else setMembers((m) => m.filter((x) => x.email !== c.remove.email));
+    } catch {
+      setNote({ ok: false, text: OFFLINE });
+    } finally { setBusy(null); }
   }
 
   return (
-    <>
+    <li className="px-5 py-4">
       <ConfirmDialog
         open={confirm !== null}
-        title={
-          confirm === "delete" ? "Delete team?" :
-          confirm === "leave"  ? "Leave team?" :
-          "Remove member?"
-        }
+        title={confirm === "delete" ? (solo ? "Unregister?" : "Delete this team?") : confirm === "leave" ? "Leave this team?" : "Remove teammate?"}
         description={
-          confirm === "delete"
-            ? `This will permanently delete your team for "${team.event?.name ?? "this event"}" and cancel all pending invites.`
-            : confirm === "leave"
-            ? `You will be removed from the team for "${team.event?.name ?? "this event"}". The team leader can re-invite you.`
-            : `Remove ${confirm} from this team? They can be re-invited later.`
+          confirm === "delete" ? (solo ? `You'll be unregistered from ${eventName}.` : `Your team for ${eventName} is deleted, its members are unregistered and open invites are cancelled.`)
+          : confirm === "leave" ? `You'll leave the team for ${eventName}. The leader can invite you again.`
+          : confirm ? `${confirm.remove.fullName} leaves the team for ${eventName}. You can invite them again later.` : ""
         }
-        confirmLabel={
-          confirm === "delete" ? "Delete team" :
-          confirm === "leave"  ? "Leave team" :
-          "Remove"
-        }
-        onConfirm={handleConfirmed}
+        confirmLabel={confirm === "delete" ? (solo ? "Unregister" : "Delete team") : confirm === "leave" ? "Leave team" : "Remove"}
+        onConfirm={confirmed}
         onCancel={() => setConfirm(null)}
-        danger={confirm === "delete" || (typeof confirm === "string" && confirm !== "leave")}
       />
 
-      <div className="bg-white text-[#1a0505] rounded-2xl border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] border-l-8 border-l-[#7a1c1c] overflow-hidden">
-        {/* Header */}
-        <div className="px-5 pt-5 pb-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h3 className="text-sm font-bold text-[#1a0505] truncate">
-                {team.event?.name ?? "Unknown Event"}
-              </h3>
-              <p className="text-xs text-black/55 mt-0.5">
-                {members.length} of {team.size} members
-                {isLeader && (
-                  <span className="ml-1.5 text-[#7a1c1c] font-medium">· you&apos;re the leader</span>
-                )}
-              </p>
-            </div>
-            <button
-              onClick={() => setConfirm(isLeader ? "delete" : "leave")}
-              disabled={actionLoading}
-              className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-none transition-colors shrink-0 ${
-                isLeader
-                  ? "text-red-600 hover:bg-red-50 hover:text-red-700"
-                  : "text-black/55 hover:bg-black/10 hover:text-[#1a0505]"
-              } disabled:opacity-50`}
-            >
-              {actionLoading ? (
-                <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
-              ) : isLeader ? (
-                <Trash2 className="h-3.5 w-3.5" />
-              ) : (
-                <LogOut className="h-3.5 w-3.5" />
-              )}
-              {isLeader ? "Delete team" : "Leave team"}
-            </button>
-          </div>
+      {/* the competition and where the team stands */}
+      <div className="flex items-start gap-3">
+        <h3 className="min-w-0 flex-1 text-lg font-bold text-[#1c1812]">{title}</h3>
+        {solo && <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full bg-[#d9f2df] px-2.5 py-0.5 text-xs font-bold text-[#0d3d1a]"><CheckCircle2 className="h-3.5 w-3.5" /> Registered</span>}
+      </div>
+      {solo ? (
+        <p className="mt-0.5 text-sm text-black/60">Solo event</p>
+      ) : (
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-black/60">
+          <Spots members={members.length} pending={pending.length} size={team.size} />
+          <span>{members.length} of {team.size} members, {isLeader ? "you lead" : `led by ${members.find((m) => m.email === team.leader)?.fullName ?? team.leader}`}</span>
+        </p>
+      )}
 
-          {/* Fill bar — pending (amber) behind confirmed (sky/emerald) */}
-          <div className="mt-3 h-1.5 bg-black/10 rounded-full overflow-hidden relative">
-            {/* pending layer */}
-            <div
-              className="absolute inset-y-0 left-0 rounded-full bg-amber-300 transition-all"
-              style={{ width: `${claimedPct}%` }}
-            />
-            {/* confirmed layer */}
-            <div
-              className={`absolute inset-y-0 left-0 rounded-full transition-all ${isFull && pendingInvites.length === 0 ? "bg-emerald-500" : "bg-[#f5c928]/300"}`}
-              style={{ width: `${confirmedPct}%` }}
-            />
-          </div>
-          {pendingInvites.length > 0 && (
-            <p className="text-[10px] text-amber-600 mt-1">
-              {pendingInvites.length} invite{pendingInvites.length > 1 ? "s" : ""} pending · {team.size - members.length - pendingInvites.length > 0 ? `${team.size - members.length - pendingInvites.length} slot${team.size - members.length - pendingInvites.length > 1 ? "s" : ""} open` : "all slots claimed"}
-            </p>
-          )}
-        </div>
-
-        <Separator />
-
-        {/* Unified slot list: confirmed → pending → empty */}
-        <div className="px-5 py-4 space-y-2">
-
-          {/* Confirmed members */}
+      {!solo && (
+        <ul className="mt-3 space-y-1">
           {members.map((m) => {
-            const isExternal   = m.role === "EXTERNAL_USER";
-            const isSelf       = m.email === currentEmail;
-            const isTeamLeader = m.email === team.leader;
+            const lead = m.email === team.leader;
             return (
-              <div key={m.email} className="flex items-center gap-2.5">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                  isExternal ? "bg-amber-100 text-amber-700" : "bg-[#dbe7ff] text-[#0b2a6b]"
-                }`}>
-                  {m.fullName[0]?.toUpperCase()}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <p className="text-sm font-medium text-[#1a0505] truncate">{m.fullName}</p>
-                    <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full border shrink-0 ${
-                      isExternal
-                        ? "bg-amber-50 text-amber-700 border-amber-200"
-                        : "bg-[#dbe7ff] text-[#0b2a6b] border-[#0b2a6b]"
-                    }`}>
-                      {isExternal ? "External" : "OPJU"}
-                    </span>
-                  </div>
-                  <p className="text-xs text-black/55 truncate">{m.email}</p>
-                </div>
-                {isTeamLeader ? (
-                  <Badge className="h-5 shrink-0 rounded-none bg-[#7a1c1c] text-xs text-[#f5edd8]">Leader</Badge>
-                ) : isLeader && !isSelf ? (
-                  <button
-                    onClick={() => setConfirm(m.email)}
-                    disabled={removingEmail === m.email}
-                    className="shrink-0 inline-flex items-center gap-1 text-[10px] font-medium text-black/55 hover:text-red-500 hover:bg-red-50 transition-colors px-2 py-1 rounded-none disabled:opacity-40"
-                  >
-                    {removingEmail === m.email
-                      ? <div className="w-3 h-3 border-2 border-black/50 border-t-transparent rounded-full animate-spin" />
-                      : <X className="h-3 w-3" />
-                    }
-                    Remove
-                  </button>
-                ) : (
-                  <span className="text-[10px] text-emerald-600 font-medium flex items-center gap-0.5 shrink-0">
-                    <CheckCircle2 className="h-3 w-3" /> Joined
+              <li key={m.email} className="flex min-h-11 items-center gap-3">
+                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-[#1c1812] font-bold ${lead ? "bg-[#f5c928]" : "bg-[#f3e8cf]"} text-[#1c1812]`}>{m.fullName[0]?.toUpperCase()}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold text-[#1c1812]">
+                    {m.fullName}{m.email === currentEmail && <span className="font-normal text-black/50"> (you)</span>}
                   </span>
+                  <span className="block truncate text-xs text-black/55">
+                    {lead ? "Leader, " : ""}{m.role === "EXTERNAL_USER" ? "external participant" : "OPJU"}
+                  </span>
+                </span>
+                {isLeader && !lead && (
+                  <button onClick={() => setConfirm({ remove: m })} disabled={busy === m.email} className={`${QUIET} text-black/55`}>
+                    {busy === m.email ? "Removing…" : "Remove"}
+                  </button>
                 )}
-              </div>
+              </li>
             );
           })}
-
-          {/* Pending invite rows (visible to everyone; cancel only for leader) */}
-          {pendingInvites.map((inv) => (
-            <div key={inv._id} className="flex items-center gap-2.5 bg-amber-50 border border-amber-100 rounded-none px-3 py-2">
-              <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
-                <Clock className="h-3.5 w-3.5 text-amber-500" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-[#1a0505] truncate">{inv.inviteeEmail}</p>
-                <p className="text-[10px] text-amber-600">Invite pending · awaiting response</p>
-              </div>
+          {pending.map((inv) => (
+            <li key={inv._id} className="flex min-h-11 items-center gap-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-dashed border-[#1c1812] bg-[#fff1c2]"><Clock className="h-4 w-4 text-[#1c1812]" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold text-[#1c1812]">{inv.inviteeEmail}</span>
+                <span className="block text-xs text-black/55">Invite sent, waiting for a reply</span>
+              </span>
               {isLeader && (
-                <button
-                  onClick={() => handleCancelInvite(inv._id)}
-                  disabled={cancelingId === inv._id}
-                  className="inline-flex items-center gap-1 text-[10px] font-medium text-black/55 hover:text-red-500 transition-colors disabled:opacity-40 shrink-0 px-2 py-1 rounded-none hover:bg-red-50"
-                >
-                  {cancelingId === inv._id
-                    ? <div className="w-3 h-3 border-2 border-black/50 border-t-transparent rounded-full animate-spin" />
-                    : <X className="h-3 w-3" />
-                  }
-                  Cancel
+                <button onClick={() => cancelInvite(inv._id)} disabled={busy === inv._id} className={`${QUIET} text-black/55`}>
+                  {busy === inv._id ? "Cancelling…" : "Cancel"}
                 </button>
               )}
-            </div>
+            </li>
           ))}
+        </ul>
+      )}
 
-          {/* Empty open slots — show invite form inline for leader */}
-          {Array.from({ length: Math.max(0, team.size - members.length - pendingInvites.length) }).map((_, i) => (
-            <div key={`slot-${i}`}>
-              {isLeader && inviteOpenSlot === i ? (
-                /* Expanded inline invite form */
-                <div className="rounded-xl bg-[#f6efdf] px-3 py-2.5 space-y-1.5">
-                  <div className="flex gap-2">
-                    <div className="flex-1 relative">
-                      <Input
-                        type="email"
-                        placeholder="teammate@email.com"
-                        value={inviteEmail}
-                        onChange={(e) => handleEmailChange(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === "Enter") handleInvite(i); if (e.key === "Escape") { setInviteOpenSlot(null); setInviteEmail(""); setInviteMsg(null); setInvitePreview(null); } }}
-                        autoFocus
-                        className="h-8 text-sm bg-[#f5edd8] w-full"
-                      />
-                      {validating && (
-                        <div className="absolute right-2 top-2 w-4 h-4 border-2 border-[#7a1c1c] border-t-transparent rounded-full animate-spin" />
-                      )}
-                    </div>
-                    <Button
-                      size="sm"
-                      onClick={() => handleInvite(i)}
-                      disabled={inviting || !invitePreview}
-                      className="h-8 px-3 text-xs shrink-0 rounded-none border-2 border-black bg-[#7a1c1c] text-white hover:bg-[#5a1212]"
-                    >
-                      {inviting ? <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : "Send"}
-                    </Button>
-                    <button onClick={() => { setInviteOpenSlot(null); setInviteEmail(""); setInviteMsg(null); setInvitePreview(null); }} className="text-black/55 hover:text-[#1a0505] px-1 shrink-0">
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                  {inviteMsg && (
-                    <p className={`text-[10px] font-medium ${
-                      inviteMsg.type === "info" ? "text-emerald-600" :
-                      inviteMsg.type === "err"  ? "text-red-500" : "text-emerald-600"
-                    }`}>
-                      {inviteMsg.text}
-                    </p>
-                  )}
-                </div>
-              ) : (
-                /* Empty slot button */
-                <button
-                  onClick={() => { if (isLeader) { setInviteEmail(""); setInviteMsg(null); setInvitePreview(null); setInviteOpenSlot(i); } }}
-                  disabled={!isLeader}
-                  className={`w-full flex items-center gap-2.5 border-2 border-dashed rounded-none px-3 py-2 transition-colors ${
-                    isLeader
-                      ? "border-black/40 hover:border-[#7a1c1c] hover:bg-[#f5c928]/40 group cursor-pointer"
-                      : "border-black/40 cursor-default"
-                  }`}
-                >
-                  <div className={`w-8 h-8 rounded-full border-2 border-dashed flex items-center justify-center shrink-0 transition-colors ${
-                    isLeader ? "border-black/40 group-hover:border-[#7a1c1c]" : "border-black/40"
-                  }`}>
-                    <UserPlus className={`h-3.5 w-3.5 transition-colors ${isLeader ? "text-black/55 group-hover:text-[#7a1c1c]" : "text-black/25"}`} />
-                  </div>
-                  <span className={`text-xs transition-colors ${isLeader ? "text-black/55 group-hover:text-[#7a1c1c] font-medium" : "text-black/55"}`}>
-                    {isLeader ? "Invite teammate" : "Open slot"}
-                  </span>
-                  {isLeader && (
-                    <span className="ml-auto text-[10px] font-semibold text-[#7a1c1c] opacity-0 group-hover:opacity-100 transition-opacity">
-                      + Invite
-                    </span>
-                  )}
-                </button>
-              )}
-            </div>
-          ))}
-
-        </div>
-
-        {isFull && !isLeader && (
-          <div className="px-5 pb-4">
-            <p className="text-xs text-emerald-600 font-medium flex items-center gap-1">
-              <CheckCircle2 className="h-3.5 w-3.5" /> Team is full
-            </p>
+      {/* invite: one box for the open spots */}
+      {!solo && isLeader && open > 0 && (
+        <form onSubmit={(e) => { e.preventDefault(); invite(); }} className={`${INSET} mt-3 p-3`}>
+          <label htmlFor={`invite-${team._id}`} className="mb-1.5 block text-sm font-bold text-[#1c1812]">
+            Invite a teammate <span className="font-normal text-black/55">({open} spot{open > 1 ? "s" : ""} open)</span>
+          </label>
+          <div className="flex gap-2">
+            <input
+              id={`invite-${team._id}`}
+              type="email"
+              inputMode="email"
+              autoComplete="off"
+              placeholder="Their account email"
+              value={email}
+              onChange={(e) => lookUp(e.target.value)}
+              className="min-h-11 w-full min-w-0 flex-1 rounded-full border-2 border-[#1c1812] bg-white px-4 text-base text-[#1c1812] outline-none focus-visible:ring-4 focus-visible:ring-[#f5c928]"
+            />
+            <button type="submit" disabled={!found || busy === "invite"} className={PRIMARY}>{busy === "invite" ? "Sending…" : "Send"}</button>
           </div>
-        )}
+          <p className="mt-1.5 min-h-5 text-sm" aria-live="polite">
+            {checking ? <span className="text-black/55">Looking up…</span>
+              : found ? <span className="font-semibold text-[#0d3d1a]">Found {found}. Press Send to invite them.</span>
+              : null}
+          </p>
+        </form>
+      )}
+      {!solo && open <= 0 && (
+        <p className="mt-2 flex items-center gap-1 text-sm font-semibold text-[#0d3d1a]"><CheckCircle2 className="h-4 w-4" /> Every spot is taken{pending.length ? " or invited" : ""}.</p>
+      )}
+
+      {note && <p role="status" className={`mt-2 text-sm font-semibold ${note.ok ? "text-[#0d3d1a]" : "text-[#a1001a]"}`}>{note.text}</p>}
+
+      {/* leaving: quiet, set apart from the team */}
+      <div className="mt-2 flex justify-end">
+        <button onClick={() => setConfirm(isLeader ? "delete" : "leave")} disabled={busy === "delete" || busy === "leave"} className={`${QUIET} text-[#a33517]`}>
+          {busy === "delete" || busy === "leave" ? "Working…" : isLeader ? (solo ? "Unregister" : "Delete team") : "Leave team"}
+        </button>
       </div>
-    </>
+    </li>
   );
 }
 
-function InviteCard({
-  invite, onAccept, onReject,
-}: {
-  invite: Invite;
-  onAccept: (id: string) => void;
-  onReject: (id: string) => void;
-}) {
-  const [loading, setLoading] = useState<"accept" | "reject" | null>(null);
-
-  async function handle(action: "accept" | "reject") {
-    setLoading(action);
+function InviteRow({ invite, onDone }: { invite: Invite; onDone: () => void }) {
+  const [busy, setBusy] = useState<"accept" | "reject" | null>(null);
+  const [err, setErr] = useState("");
+  async function answer(a: "accept" | "reject") {
+    setBusy(a); setErr("");
     try {
-      if (action === "accept") { await acceptInviteAction(invite._id); onAccept(invite._id); }
-      else                     { await rejectInviteAction(invite._id); onReject(invite._id); }
-    } catch (e: unknown) {
-      alert((e as Error).message);
-    } finally {
-      setLoading(null);
-    }
+      const res = await answerInvite(invite._id, a === "accept");
+      if (res.ok) onDone(); else setErr(res.error);
+    } catch { setErr(OFFLINE); }
+    finally { setBusy(null); }
   }
-
-  if (invite.status !== "PENDING") return null;
-
+  const n = invite.team?.members?.length ?? 0;
   return (
-    <div className="bg-[#fff1c2] rounded-2xl border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] px-5 py-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-bold text-amber-900 truncate">
-            {invite.team?.event?.name ?? "Unknown Event"}
-          </p>
-          <p className="text-xs text-amber-700 mt-0.5">
-            Invited by {invite.team?.leader?.fullName ?? invite.inviterEmail}
-          </p>
-          <p className="text-xs text-amber-600 mt-0.5">
-            {invite.team?.members?.length ?? 0} member{(invite.team?.members?.length ?? 0) !== 1 ? "s" : ""} in team
-          </p>
-        </div>
-        <div className="flex gap-2 shrink-0">
-          <Button
-            size="sm"
-            className="h-8 px-3 text-xs rounded-none border-2 border-black bg-[#1f8a3a] text-white hover:bg-[#166b2c]"
-            onClick={() => handle("accept")}
-            disabled={loading !== null}
-          >
-            <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
-            {loading === "accept" ? "…" : "Accept"}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-8 px-3 text-xs rounded-none border-2 border-black bg-transparent text-black hover:bg-black/10"
-            onClick={() => handle("reject")}
-            disabled={loading !== null}
-          >
-            <X className="h-3.5 w-3.5 mr-1" />
-            {loading === "reject" ? "…" : "Decline"}
-          </Button>
-        </div>
+    <li className="px-5 py-4">
+      <p className="text-lg font-bold text-[#1c1812]">{invite.team?.event?.name ?? "An event"}</p>
+      <p className="text-sm text-black/60">{invite.team?.leader?.fullName ?? invite.inviterEmail} invited you. {n} member{n === 1 ? "" : "s"} so far.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button onClick={() => answer("accept")} disabled={busy !== null} className={PRIMARY}>{busy === "accept" ? "Joining…" : "Join team"}</button>
+        <button onClick={() => answer("reject")} disabled={busy !== null} className={SECONDARY}>{busy === "reject" ? "Declining…" : "Decline"}</button>
       </div>
-    </div>
+      {err && <p role="status" className="mt-2 text-sm font-semibold text-[#a1001a]">{err}</p>}
+    </li>
   );
 }
 
 function Skeleton() {
   return (
-    <div>
-      <div className="relative mx-auto max-w-2xl space-y-3 px-4 py-16">
-        <div className="h-10 w-40 animate-pulse bg-[#1c1812]/20" />
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="h-36 animate-pulse bg-[#1c1812]/15" />
-        ))}
-      </div>
+    <div className="mx-auto max-w-3xl space-y-4 px-4 py-16">
+      <div className="h-10 w-40 animate-pulse rounded-xl bg-[#1c1812]/15" />
+      {[1, 2, 3].map((i) => <div key={i} className="h-40 animate-pulse rounded-2xl bg-[#1c1812]/10" />)}
     </div>
   );
 }
@@ -513,107 +297,111 @@ export default function TeamDetailsPage() {
 }
 
 function TeamDetailsContent() {
-  const searchParams                    = useSearchParams();
-  const eventFilter                     = searchParams.get("event");
-  const [teams, setTeams]               = useState<Team[]>([]);
-  const [invites, setInvites]           = useState<Invite[]>([]);
+  const eventFilter = useSearchParams().get("event");
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [invites, setInvites] = useState<Invite[]>([]);
   const [currentEmail, setCurrentEmail] = useState("");
-  const [loading, setLoading]           = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   async function reload() {
-    try {
-      const [t, i] = await Promise.all([getParticipatingTeams(), getInvitedTeams()]);
-      setTeams(t);
-      setInvites(i);
-    } catch { /* silent */ }
+    const [t, i] = await Promise.all([getParticipatingTeams(), getInvitedTeams()]);
+    setTeams(t); setInvites(i);
   }
 
   useEffect(() => {
-    (async () => {
-      try {
-        const [email] = await Promise.all([
-          getCurrentUserEmailAction(),
-          reload(),
-        ]);
-        setCurrentEmail(email);
-      } catch { /* silent */ }
-      setLoading(false);
-    })();
+    Promise.all([getCurrentUserEmailAction(), reload()])
+      .then(([email]) => setCurrentEmail(email))
+      .catch(() => setFailed(true))
+      .finally(() => setLoading(false));
   }, []);
 
   if (loading) return <Skeleton />;
 
-  const pendingInvites  = invites.filter((i) => i.status === "PENDING");
-  const visibleTeams  = eventFilter
-    ? teams.filter((t) => t.event?._id === eventFilter)
-    : teams;
-  const filteredEvent = eventFilter ? (visibleTeams[0]?.event?.name ?? null) : null;
+  const pendingInvites = invites.filter((i) => i.status === "PENDING");
+  const visible = eventFilter ? teams.filter((t) => t.event?._id === eventFilter) : teams;
+  const filteredEvent = eventFilter ? (visible[0]?.event?.name ?? null) : null;
+
+  // group by fest event, in website order; hand-made events without a fest stand alone at the end
+  const fests = [
+    ...ALL_EVENTS.map((f) => ({ key: f.slug, name: f.name, hasPage: true, teams: visible.filter((t) => t.event?.mainEvent === f.slug) })),
+    ...visible.filter((t) => !ALL_EVENTS.some((f) => f.slug === t.event?.mainEvent)).map((t) => ({ key: t._id, name: t.event?.name ?? "Event", hasPage: false, teams: [t] })),
+  ].filter((g) => g.teams.length);
+  const shortName = (t: Team, fest: string) => {
+    const n = t.event?.name ?? "Event";
+    return n.startsWith(fest + ": ") ? n.slice(fest.length + 2) : n;
+  };
 
   const crumbs = filteredEvent
     ? [{ label: "Home", href: "/" }, { label: "Dashboard", href: "/dashboard" }, { label: "My teams", href: "/team-details" }, { label: filteredEvent }]
     : [{ label: "Home", href: "/" }, { label: "Dashboard", href: "/dashboard" }, { label: "My teams" }];
-  const back = filteredEvent
-    ? { href: "/team-details", label: "Back to all teams" }
-    : { href: "/dashboard", label: "Back to dashboard" };
 
   return (
     <AppShell
       title={filteredEvent ?? "My teams"}
-      sub={filteredEvent ? "Team for this event" : "Manage your teams and invitations"}
+      sub={filteredEvent ? "Your team for this event" : "Invite teammates and answer invitations."}
       icon={<Users className="h-6 w-6" />}
       crumbs={crumbs}
-      back={back}
+      back={filteredEvent ? { href: "/team-details", label: "Back to all teams" } : { href: "/dashboard", label: "Back to dashboard" }}
+      width="max-w-3xl"
     >
-      {/* Pending invitations */}
-      {!filteredEvent && pendingInvites.length > 0 && (
-        <div className="space-y-3">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="h-5 w-5 text-[#a33517]" />
-            <p className={`text-2xl text-[#1c1812] ${display.className}`}>Pending invitations</p>
-            <span className="bg-[#f5c928] px-2 py-0.5 text-sm font-bold text-black">{pendingInvites.length}</span>
-          </div>
-          {pendingInvites.map((invite) => (
-            <InviteCard
-              key={invite._id}
-              invite={invite}
-              onAccept={() => reload()}
-              onReject={() => reload()}
-            />
-          ))}
-        </div>
+      {failed && (
+        <p role="status" className="rounded-2xl border-[3px] border-[#1c1812] bg-[#ffd0d0] px-4 py-3 font-semibold text-[#6b0010]">Couldn&apos;t load your teams. Refresh to try again.</p>
       )}
 
-      {/* Teams */}
-      <div className="space-y-4">
-        {!filteredEvent && (
-          <p className={`text-2xl text-[#1c1812] ${display.className}`}>
-            Registered teams <span className="text-[#a33517]">({teams.length})</span>
-          </p>
-        )}
+      {!filteredEvent && pendingInvites.length > 0 && (
+        <section className={`${CARD_UI} overflow-hidden border-[#1c1812] bg-[#fff6cc]`}>
+          <header className="flex items-center gap-2 border-b-2 border-dashed border-black/15 px-5 pb-3 pt-4">
+            <Mail className="h-5 w-5 text-[#1c1812]" />
+            <h2 className={`flex-1 text-2xl text-[#1c1812] ${display.className}`}>Invitations</h2>
+            <span className="rounded-full bg-[#1c1812] px-2.5 py-0.5 text-sm font-bold text-[#f3e8cf]">{pendingInvites.length}</span>
+          </header>
+          <ul className="divide-y divide-black/10">
+            {pendingInvites.map((inv) => <InviteRow key={inv._id} invite={inv} onDone={() => reload().catch(() => setFailed(true))} />)}
+          </ul>
+        </section>
+      )}
 
-        {visibleTeams.length === 0 ? (
-          <div className="rounded-2xl border-[3px] border-dashed border-[#1c1812]/30 bg-white/60 py-12 text-center">
-            <Users className="mx-auto mb-3 h-9 w-9 text-[#a33517]" />
-            <p className="text-xl font-bold uppercase text-[#1c1812]">No team found{filteredEvent ? " for this event" : ""}</p>
-            <Link
-              href="/events-selection"
-              className="mt-1 block text-sm font-bold uppercase tracking-wider text-[#0e5b57] hover:underline"
-            >
-              Register for an event to create or join a team
-            </Link>
-          </div>
-        ) : (
-          visibleTeams.map((team) => (
-            <TeamCard
-              key={team._id}
-              team={team}
-              currentEmail={currentEmail}
-              onDelete={(id) => setTeams((prev) => prev.filter((t) => t._id !== id))}
-              onInviteSent={reload}
-            />
-          ))
-        )}
-      </div>
+      {fests.length === 0 && !failed ? (
+        <div className="rounded-2xl border-[3px] border-dashed border-[#1c1812]/30 bg-white/60 px-6 py-12 text-center">
+          <Users className="mx-auto mb-3 h-9 w-9 text-[#1c1812]/60" />
+          <p className="text-lg font-bold text-[#1c1812]">{filteredEvent ? "You're not in a team for this event." : "You're not in any team yet."}</p>
+          <p className="mt-1 text-sm text-black/60">Register for an event and your team appears here, ready for you to invite teammates.</p>
+          <Link href="/events-selection" className={`${PRIMARY} mt-4`}>Browse events <ArrowRight className="h-4 w-4" /></Link>
+        </div>
+      ) : (
+        fests.map((f) => (
+          <section key={f.key} className={`${CARD_UI} overflow-hidden`}>
+            <header className="border-b-2 border-dashed border-black/15 px-5 pb-2 pt-4">
+              <h2 className={`text-2xl text-[#1c1812] ${display.className}`}>{f.name}</h2>
+              <p className="mt-1 text-sm text-black/60">
+                {f.teams.length === 1 ? "1 competition" : `${f.teams.length} competitions`} you&apos;re in
+              </p>
+              {f.hasPage && (
+                <Link href={`/events/${f.key}?from=teams`} className="-ml-1 inline-flex min-h-11 items-center gap-1 px-1 text-sm font-bold text-[#0f6b63] underline-offset-4 hover:underline">
+                  Rules and details <ArrowUpRight className="h-4 w-4" />
+                </Link>
+              )}
+            </header>
+            <ul className="divide-y divide-black/10">
+              {f.teams.map((t) => (
+                <TeamRow
+                  key={t._id}
+                  team={t}
+                  title={shortName(t, f.name) === f.name ? (t.size > 1 ? "Your team" : "Your entry") : shortName(t, f.name)}
+                  currentEmail={currentEmail}
+                  onGone={(id) => setTeams((prev) => prev.filter((x) => x._id !== id))}
+                  onChanged={() => reload().catch(() => {})}
+                />
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
+
+      {!filteredEvent && fests.length > 0 && (
+        <Link href="/events-selection" className={`${SECONDARY} self-start`}>Add more events <ArrowRight className="h-4 w-4" /></Link>
+      )}
     </AppShell>
   );
 }

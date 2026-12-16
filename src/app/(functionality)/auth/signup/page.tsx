@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AuthCard, AuthShell, Fare } from "../auth-shell";
 import EnterEmail from "./EnterEmail";
@@ -15,6 +15,8 @@ export default function SignupPage() {
   const [step, setStep] = useState<Step>(1);
   const [email, setEmail] = useState("");
   const [isInternal, setIsInternal] = useState(false);
+  const [loginHref, setLoginHref] = useState("/auth/login"); // keeps ?next= so "Sign in" also returns them to their event
+  useEffect(() => { if (location.search.includes("next=")) setLoginHref(`/auth/login${location.search}`); }, []);
 
   const handleEmailNext = (submittedEmail: string, internal: boolean) => {
     setEmail(submittedEmail);
@@ -38,7 +40,7 @@ export default function SignupPage() {
         {step === 1 && (
           <p className="text-center text-sm text-muted-foreground mt-4">
             Already have an account?{" "}
-            <Link href="/auth/login" className="font-bold text-[#a1001a] underline underline-offset-4 hover:text-[#ff6a00]">
+            <Link href={loginHref} className="font-bold text-[#a1001a] underline underline-offset-4 hover:text-[#ff6a00]">
               Sign in
             </Link>
           </p>

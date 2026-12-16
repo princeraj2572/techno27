@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { safeNext } from "@/lib/safe-next";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -148,7 +149,7 @@ export default function SignupForm({ email, isInternal }: Props) {
 
       if (!res.success) return setError(res.error);
 
-      router.push("/dashboard");
+      router.push(safeNext(new URLSearchParams(location.search).get("next")) ?? "/dashboard");
       router.refresh(); // re-render server components (navbar) with the new session cookie
     } catch {
       setError("We couldn't reach the server. Check your internet and try again.");

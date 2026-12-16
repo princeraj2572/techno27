@@ -311,3 +311,8 @@ body:has([data-rail]) .mnav-dash { display: none; }
   mix-blend-mode: soft-light;
   opacity: .32;
 }
+
+/* Phone cart pill (events-selection/phone-cart.tsx): the count pops when an event is added */
+@keyframes cart-bump { 0% { scale: 1; } 40% { scale: 1.25; } 100% { scale: 1; } }
+.cart-bump { animation: cart-bump 300ms cubic-bezier(0.23, 1, 0.32, 1); }
+@media (prefers-reduced-motion: reduce) { .cart-bump { animation: none; } }

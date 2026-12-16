@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
+import { safeNext } from "@/lib/safe-next";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -51,7 +52,7 @@ function LoginForm() {
       if (role === "DEV_ADMIN") router.push("/dev");
       else if (role === "MANAGEMENT_ADMIN") router.push("/admin");
       else if (role === "EVENT_MANAGER") router.push("/event-manager");
-      else router.push("/dashboard");
+      else router.push(safeNext(searchParams.get("next")) ?? "/dashboard");
       router.refresh();
     } catch (err: unknown) {
       setServerError(err instanceof Error ? err.message : "Login failed");
@@ -116,7 +117,7 @@ function LoginForm() {
 
         <div className="mt-3 flex justify-between gap-3 text-xs font-bold sm:text-sm lg:mt-4 lg:text-base">
           <Link href="/auth/forgot-password" className="text-[#0e5b57] underline underline-offset-4 hover:text-[#a33517]">Forgot password?</Link>
-          <Link href="/auth/signup" className="text-[#a33517] underline underline-offset-4 hover:text-[#0e5b57]">No ticket? Sign up</Link>
+          <Link href={`/auth/signup${searchParams.get("next") ? `?next=${encodeURIComponent(searchParams.get("next")!)}` : ""}`} className="text-[#a33517] underline underline-offset-4 hover:text-[#0e5b57]">No ticket? Sign up</Link>
         </div>
       </AuthCard>
     </AuthShell>
