@@ -6,6 +6,7 @@ import { addTransactionIdAction } from "@/features/payments/payment-actions";
 import type { IPaymentSummary } from "@/features/payments/payment-actions";
 import { AlertTriangle, CheckCircle2, Clock, ExternalLink, X, QrCode, ChevronDown, Users, User } from "lucide-react";
 import { display } from "@/components/indie";
+import { MAX_PAYMENT, SOLO_FEE_1, SOLO_FEE_2, TEAM_FEE } from "@/features/payments/payment-constants";
 
 // The 2027 Easebuzz link. Set to "" to hide the Pay button (the page then says the link isn't available yet).
 // The QR in public/images/payment/easebuzz-qr.png points to the same link.
@@ -57,6 +58,13 @@ export default function PaymentClient({ userEmail, summary: initial }: Props) {
     </button>
   );
   const isCapped = (initial.individualCount + initial.teamCount) >= 4;
+  const solo = initial.individualCount, teams = initial.teamCount;
+  const feeLines: [string, string][] = isCapped
+    ? [[`${solo + teams} events, 4 or more`, `flat ₹${MAX_PAYMENT}`]]
+    : [
+        ...(solo ? [[`${solo} solo event${solo > 1 ? "s" : ""}`, `₹${solo > 1 ? SOLO_FEE_2 : SOLO_FEE_1}`] as [string, string]] : []),
+        ...(teams ? [[`${teams} team event${teams > 1 ? "s" : ""} × ₹${TEAM_FEE}`, `₹${teams * TEAM_FEE}`] as [string, string]] : []),
+      ];
 
   const handleSubmit = async () => {
     if (!txInput.trim()) return;
@@ -150,20 +158,17 @@ export default function PaymentClient({ userEmail, summary: initial }: Props) {
                     </span>
                   </div>
                 </div>
-                <span className={`shrink-0 text-2xl ${display.className}`}>₹{ev.fee}</span>
               </div>
             ))}
           </div>
           <div className="flex items-center justify-between gap-3 border-t-2 border-black bg-[#e8d9ae] px-5 py-3">
-            {isCapped ? (
-              <p className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide text-[#0d5a24]">
-                <CheckCircle2 className="h-4 w-4" /> Bundle cap applied (4+ events)
-              </p>
-            ) : (
-              <p className="text-sm font-bold uppercase tracking-wide text-black/65">
-                {initial.eventRows.length} event{initial.eventRows.length !== 1 ? "s" : ""} registered
-              </p>
-            )}
+            {/* Fees are a bundle (two solo events cost ₹199 together, 4+ events are flat), so the bill explains the
+                total instead of pricing each event, which never added up. */}
+            <div className="min-w-0 flex-1 space-y-0.5 text-sm font-semibold text-black/70">
+              {feeLines.map(([label, value]) => (
+                <p key={label} className="flex justify-between gap-3"><span>{label}</span><span className="tabular-nums">{value}</span></p>
+              ))}
+            </div>
             <p className="text-base font-bold uppercase">
               Total <span className={`ml-1 text-2xl text-[#7a1c1c] tabular-nums ${display.className}`}>₹{payableAmount}</span>
             </p>

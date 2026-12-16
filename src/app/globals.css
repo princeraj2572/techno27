@@ -208,6 +208,13 @@ body:has(:is(.intro-overlay, .splash):not(.out)) :is(.hero-in, .hi-pop, .hi-rise
   body:has([data-rail]) .site-nav:not(:has([aria-expanded="true"])) > nav > button {
     border-radius: 9999px; background: #1c1812; padding: .45rem;
   }
+  /* ...and it slides up out of the way while scrolling down (it was covering cards' top-right corners),
+     back as soon as the person scrolls up or nears the top (nav.tsx sets data-tuck) */
+  body:has([data-rail]) .site-nav { transition: translate 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+  body:has([data-rail]) .site-nav[data-tuck] { translate: 0 -150%; }
+}
+@media (max-width: 767.98px) and (prefers-reduced-motion: reduce) {
+  body:has([data-rail]) .site-nav { transition: none; }
 }
 
 /* Phone site menu (nav.tsx): drops down from the bar. Opens 260ms, closes faster (180ms), items cascade 30ms apart on open only. */

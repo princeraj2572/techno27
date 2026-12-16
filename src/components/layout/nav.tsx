@@ -35,6 +35,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [goingDown, setGoingDown] = useState(false); // phones in a dashboard tuck the floating menu button away while scrolling down
 
   const { data: user, fn: fetchUser } = useFetch(getUser);
 
@@ -48,7 +49,12 @@ export default function Navbar() {
   }, [pathname]);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10);
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 10);
+      if (Math.abs(y - last) > 6) { setGoingDown(y > last && y > 80); last = y; } // ignore tiny jitters
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
@@ -69,6 +75,7 @@ export default function Navbar() {
 
   return (
     <header
+      data-tuck={(goingDown && !mobileOpen) || undefined}
       className={cn(
         "site-nav fixed top-0 left-0 right-0 z-50 text-[var(--nav-ink)] backdrop-blur-md transition-[box-shadow,background-color,border-color,color] duration-500",
         sans.className,
