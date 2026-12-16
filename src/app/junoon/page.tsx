@@ -4,6 +4,11 @@ import { Albert_Sans, Bodoni_Moda } from "next/font/google";
 import { PageShell, devanagari } from "@/components/indie";
 import { JUNOON_NIGHTS } from "@/data/dummy";
 
+const CONVENERS = [
+  { name: "Ansh Sharma", src: "/images/team/ansh-sharma.jpg", alt: "Ansh Sharma, arms folded and smiling, in front of a campus building at night" },
+  { name: "Tarun Panda", src: "/images/team/tarun-panda.jpg", alt: "Tarun Panda smiling in a striped shirt beside a motorcycle, with trees behind" },
+];
+
 const NIGHT = JUNOON_NIGHTS[0];
 
 export const metadata = {
@@ -148,12 +153,16 @@ export default function JunoonPage() {
 
         {/* ---------- Convener ---------- */}
         <section className="bg-[linear-gradient(to_bottom,#1c0638,#1b0f4a)] py-12 text-white sm:py-16">
-          <div className="mx-auto grid max-w-6xl gap-6 px-5 sm:px-8 md:grid-cols-[auto_minmax(0,1fr)] md:items-end md:gap-10 lg:px-14">
-            <Image src="/images/team/ansh-sharma.jpg" alt="Ansh Sharma, arms folded and smiling, in front of a campus building at night" width={960} height={1200} sizes="18rem" className="h-auto w-full max-w-[16rem] sm:max-w-[18rem] md:w-72" />
-            <div>
-              <h2 className={`text-[13vw] leading-[0.9] tracking-[-0.02em] md:text-[min(7vw,7rem)] ${ballad.className}`}>Ansh Sharma</h2>
-              <p className="mt-4 text-xl font-semibold text-[#f3a6ff] sm:text-2xl">Convener, Junoon &apos;27</p>
-            </div>
+          <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:grid-cols-2 sm:gap-8 sm:px-8 lg:gap-14 lg:px-14">
+            {CONVENERS.map((c) => (
+              <figure key={c.name} className="flex flex-col items-start gap-5">
+                <Image src={c.src} alt={c.alt} width={960} height={1200} sizes="(min-width: 640px) 18rem, 16rem" className="h-auto w-full max-w-[16rem] sm:max-w-[18rem]" />
+                <figcaption>
+                  <h2 className={`text-[12vw] leading-[0.9] tracking-[-0.02em] sm:text-[min(6vw,4.5rem)] ${ballad.className}`}>{c.name}</h2>
+                  <p className="mt-3 text-xl font-semibold text-[#f3a6ff] sm:text-2xl">Convener, Junoon &apos;27</p>
+                </figcaption>
+              </figure>
+            ))}
           </div>
         </section>
       </div>

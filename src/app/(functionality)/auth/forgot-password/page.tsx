@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { sendOtp, verifyOtp } from "@/features/users/otp-actions";
 import { resetPassword } from "@/features/users/user-actions";
-import { AuthCard, AuthShell, ResetHowTo } from "../auth-shell";
+import CanAuthScene from "@/components/CanAuthScene";
+import { ResetHowTo } from "../auth-shell";
 
 type Step = "email" | "otp" | "password";
 
@@ -80,8 +81,7 @@ export default function ForgotPasswordPage() {
     : "Choose a new password for your account.";
 
   return (
-    <AuthShell>
-      <AuthCard tag="No worries" title="Reset password" description={description} steps={STEPS.map((x) => x.label)} current={stepIndex} aside={<div className="hidden md:block"><ResetHowTo /></div>}>
+    <CanAuthScene tag="No worries" title="Reset password" description={description} steps={STEPS.map((x) => x.label)} current={stepIndex} aside={<ResetHowTo />}>
         <div>
             {step === "email" && (
               <form onSubmit={handleSendOtp} className="space-y-4">
@@ -202,7 +202,6 @@ export default function ForgotPasswordPage() {
               </form>
             )}
         </div>
-      </AuthCard>
-    </AuthShell>
+    </CanAuthScene>
   );
 }
