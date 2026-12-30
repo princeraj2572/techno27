@@ -25,9 +25,9 @@ export const beatBattle: EventData = {
     "No props unless provided by the organisers. No offensive or inappropriate moves.",
     "Judged on musicality & rhythm (25%), creativity (25%), energy & stage presence (20%), execution (20%) and overall impact (10%).",
   ],
-  contact: { name: "Rajnayan Choudhary", phone: "+91 94792 18521" },
+  contact: { name: "Rajnayan Choudhary", phone: "+91 62657 60750" },
   moreContacts: [
-    { name: "Tarana Sah", phone: "+91 83199 15571" },
+    { name: "Tarana Sah", phone: "+91 81093 32993" },
   ],
   subEvents: [
     "Prelims (Top 16)",
