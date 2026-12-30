@@ -5,8 +5,8 @@ import { PageShell, devanagari } from "@/components/indie";
 import { JUNOON_NIGHTS } from "@/data/dummy";
 
 const CONVENERS = [
-  { name: "Ansh Sharma", src: "/images/team/ansh-sharma.jpg", alt: "Ansh Sharma, arms folded and smiling, in front of a campus building at night" },
-  { name: "Tarun Panda", src: "/images/team/tarun-panda.jpg", alt: "Tarun Panda smiling in a striped shirt beside a motorcycle, with trees behind" },
+  { name: "Ansh Sharma", src: "/images/team/cut/ansh-sharma.webp" },
+  { name: "Tarun Panda", src: "/images/team/cut/tarun-panda.webp" },
 ];
 
 const NIGHT = JUNOON_NIGHTS[0];
@@ -46,8 +46,24 @@ const CSS = `
     rotate: var(--r); animation: jn-in-beam 1.6s ease var(--d) backwards, jn-drift var(--t) ease-in-out infinite alternate; }
   @keyframes jn-in-beam { from { opacity: 0; } }
   @keyframes jn-drift { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+  /* the conveners: two spotlights swing in and land on them as the section scrolls into view */
+  .jn-crew { view-timeline: --jn-crew; }
+  .jn-spot { animation: none; }
+  @keyframes jn-spot { from { opacity: 0; transform: rotate(var(--from)); } }
+  @supports (animation-timeline: view()) { .jn-spot { animation: jn-spot linear both; animation-timeline: --jn-crew; animation-range: entry 15% cover 45%; } }
+  /* pointing at one convener gives them the light: their rays turn and glow, the other one dims */
+  @property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  .jn-card { transition: opacity .3s ease; }
+  .jn-frame { box-shadow: 0 0 64px rgba(165,38,184,.7); transition: box-shadow .3s ease; }
+  .jn-rays { background: repeating-conic-gradient(from calc(5deg + var(--turn)) at 50% 78%, #a526b8 0 10deg, #7d1c94 10deg 20deg); transition: --turn .7s var(--out); }
+  @media (hover: hover) and (pointer: fine) {
+    .jn-crew:has(.jn-card:hover) .jn-card:not(:hover) { opacity: .4; }
+    .jn-card:hover .jn-frame { box-shadow: 0 0 96px 8px rgba(243,130,255,.75); }
+    .jn-card:hover .jn-rays { --turn: 40deg; }
+    .jn-card:hover .ct-person { transform: scale(1.05); }
+  }
   .jn-page a:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-  @media (prefers-reduced-motion: reduce) { .jn-push, .jn-dark, .jn-figure, .jn-write, .jn-in, .jn-beam { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .jn-push, .jn-dark, .jn-figure, .jn-write, .jn-in, .jn-beam, .jn-spot { animation: none; } .jn-rays { transition: none; } .jn-card:hover .jn-rays { --turn: 0deg; } }
 `;
 
 // [left, colour, resting angle, fade-in delay, drift time]
@@ -151,18 +167,35 @@ export default function JunoonPage() {
           </div>
         </section>
 
-        {/* ---------- Convener ---------- */}
-        <section className="bg-[linear-gradient(to_bottom,#1c0638,#1b0f4a)] py-12 text-white sm:py-16">
-          <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:grid-cols-2 sm:gap-8 sm:px-8 lg:gap-14 lg:px-14">
-            {CONVENERS.map((c) => (
-              <figure key={c.name} className="flex flex-col items-start gap-5">
-                <Image src={c.src} alt={c.alt} width={960} height={1200} sizes="(min-width: 640px) 18rem, 16rem" className="h-auto w-full max-w-[18rem] border-[6px] border-double border-[#f3a6ff] bg-[#2c0a55] p-2.5 shadow-[0_0_48px_rgba(165,38,184,0.55)] sm:max-w-[20rem]" />
-                <figcaption>
-                  <h2 className={`text-[12vw] leading-[0.9] tracking-[-0.02em] sm:text-[min(6vw,4.5rem)] ${ballad.className}`}>{c.name}</h2>
-                  <p className="mt-3 text-xl font-semibold text-[#f3a6ff] sm:text-2xl">Convener, Junoon &apos;27</p>
-                </figcaption>
-              </figure>
-            ))}
+        {/* ---------- Conveners ---------- */}
+        <section className="jn-crew relative isolate overflow-clip bg-[#1c0638] bg-[radial-gradient(38%_34%_at_27%_72%,rgba(165,38,184,.5),transparent),radial-gradient(38%_34%_at_73%_72%,rgba(165,38,184,.5),transparent),linear-gradient(to_bottom,#1c0638,#1b0f4a)] pb-14 pt-12 text-white sm:pb-20 sm:pt-14">
+          <div className="mx-auto max-w-[90rem] px-5 sm:px-8 lg:px-14">
+            <div className="[container-type:inline-size]">
+              <h2 className={`whitespace-nowrap text-[9cqw] leading-none tracking-[-0.01em] ${ballad.className}`}>The two behind the night</h2>
+            </div>
+            <div className="relative z-10 mt-10 grid grid-cols-2 justify-items-center gap-5 sm:mt-20 sm:gap-10">
+              {CONVENERS.map((c, i) => (
+                <figure key={c.name} className="jn-card w-full max-w-[24rem] [container-type:inline-size]">
+                  {/* same cut-out in a sunburst as the contact page (.ct-* in globals.css), in Junoon's colours */}
+                  <div className="jn-frame border-[6px] border-double border-[#f3a6ff]">
+                    <div className="ct-star jn-rays relative aspect-square">
+                      <div className="ct-rise absolute inset-x-0 bottom-0" style={{ "--i": i } as React.CSSProperties}>
+                        <Image src={c.src} alt={c.name} width={570} height={732} sizes="(min-width: 900px) 24rem, 46vw" className="ct-person h-auto w-full" />
+                      </div>
+                    </div>
+                  </div>
+                  <figcaption>
+                    {/* sized by the card, so a name runs its full width */}
+                    <h3 className={`mt-[6cqw] whitespace-nowrap text-[17cqw] leading-[0.95] tracking-[-0.02em] ${ballad.className}`}>{c.name}</h3>
+                    <p className="mt-2 text-[clamp(0.875rem,9.4cqw,1.5rem)] font-semibold leading-snug text-[#f3a6ff]">Convener, Junoon &apos;27</p>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+          <div aria-hidden className="absolute inset-y-0 left-1/2 w-full max-w-[90rem] -translate-x-1/2">
+            <span className="jn-beam jn-spot" style={{ left: "9%", "--c": "rgba(225,150,255,.6)", "--r": "-14deg", "--from": "34deg" } as React.CSSProperties} />
+            <span className="jn-beam jn-spot" style={{ left: "91%", "--c": "rgba(255,120,235,.55)", "--r": "14deg", "--from": "-34deg" } as React.CSSProperties} />
           </div>
         </section>
       </div>
