@@ -33,7 +33,7 @@ const CARD_LINE = { borderColor: INK, boxShadow: `0 4px 0 ${INK}` };
 
 export default async function DashboardPage() {
   const user = await getUser();
-  if (!user) redirect("/auth/login");
+  if (!user) redirect("/auth/login?ended=1"); // middleware let the cookie through, so the session was ended elsewhere
   if (!["INTERNAL_USER", "EXTERNAL_USER"].includes(user.role)) {
     if (user.role === "DEV_ADMIN")        redirect("/dev");
     if (user.role === "MANAGEMENT_ADMIN") redirect("/admin");

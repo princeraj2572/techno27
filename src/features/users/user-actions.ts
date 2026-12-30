@@ -10,6 +10,26 @@ import { AuditLog } from "@/features/management/auditLog.model";
 import { requireRole, STAFF } from "@/lib/require-role";
 import { UserError } from "@/lib/user-error";
 import { literalRegex } from "@/lib/search";
+import { randomUUID } from "crypto";
+
+// Event manager and faculty logins are shared, so each works in this many places at a time.
+// One more sign-in signs out the oldest, so a browser closed without signing out never blocks anyone.
+const MAX_SESSIONS = 2;
+
+/** Free the place this browser holds, if any (on sign-out, or before signing in again). */
+async function endCurrentSession() {
+  const token = (await cookies()).get(AUTH_COOKIE)?.value;
+  if (!token) return;
+  let decoded: { userId: string; sid?: string };
+  try {
+    decoded = jwt.verify(token, JWT_SECRET()) as typeof decoded;
+  } catch {
+    return; // expired or invalid: nothing to free
+  }
+  if (!decoded.sid) return;
+  await connectToDatabase();
+  await User.updateOne({ _id: decoded.userId }, { $pull: { sessions: decoded.sid } });
+}
 
 // Returns a result instead of throwing, for the same reason as userLogin below.
 export const userSignup = async (data: SignupData): Promise<{ success: true } | { success: false; error: string }> => {
@@ -55,8 +75,12 @@ export const userLogin = async (loginData: LoginData): Promise<LoginResult> => {
     return { success: false, error: "Invalid password" };
   }
 
+  await endCurrentSession();
+  const sid = existingUser.role === "EVENT_MANAGER" ? randomUUID() : undefined;
+  if (sid) await User.updateOne({ _id: existingUser._id }, { $push: { sessions: { $each: [sid], $slice: -MAX_SESSIONS } } });
+
   const token = jwt.sign(
-    { userId: existingUser._id, email: normalizedEmail, role: existingUser.role },
+    { userId: existingUser._id, email: normalizedEmail, role: existingUser.role, ...(sid && { sid }) },
     JWT_SECRET(),
     { expiresIn: "1h" },
   );
@@ -80,30 +104,19 @@ export const resetPassword = async (email: string, newPassword: string) => {
   });
 };
 
-export const getUserFromAuth = async (token: string): Promise<IUser | null> => {
-  await connectToDatabase();
-  if (!token) throw new Error("No auth token provided");
-
-  const decoded = jwt.verify(token, JWT_SECRET()) as { userId: string; email: string };
-  const user = await User.findOne({
-    _id: decoded.userId,
-    email: decoded.email.toLowerCase(),
-  });
-  if (!user) throw new Error("User not found");
-  return JSON.parse(JSON.stringify(user));
-};
-
 export async function getUser(): Promise<IUser | null> {
   await connectToDatabase();
   const authToken = (await cookies()).get(AUTH_COOKIE)?.value;
   if (!authToken) return null;
 
   try {
-    const decoded = jwt.verify(authToken, JWT_SECRET()) as { userId: string; email: string };
+    const decoded = jwt.verify(authToken, JWT_SECRET()) as { userId: string; email: string; sid?: string };
     const user = await User.findOne({
       _id: decoded.userId,
       email: decoded.email.toLowerCase(),
-    }).select("-password"); // this goes to the browser (navbar etc.)
+    }).select("-password +sessions"); // this goes to the browser (navbar etc.)
+    if (user?.role === "EVENT_MANAGER" && !user.sessions?.includes(decoded.sid)) return null; // signed out by a newer sign-in
+    if (user) user.sessions = undefined; // server-only
     return JSON.parse(JSON.stringify(user));
   } catch {
     return null;
@@ -166,6 +179,7 @@ export async function updateUserRole(
 }
 
 export async function userLogout() {
+  await endCurrentSession().catch((e) => console.error("Couldn't free the session:", e)); // still sign this browser out
   const cookieStore = await cookies();
   cookieStore.delete(AUTH_COOKIE);
   return { success: true };

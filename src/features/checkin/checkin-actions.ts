@@ -42,7 +42,7 @@ export async function checkInByQRAction(
 ): Promise<CheckInResult> {
   await connectToDatabase();
   const checkedInById = await requireCheckinAccess(eventId);
-  if (!checkedInById) return { success: false, error: "You can't check people in for this event." };
+  if (!checkedInById) return { success: false, error: "You can't check people in for this event. If you were signed out, sign in again." };
 
   if (!mongoose.Types.ObjectId.isValid(scannedUserId)) {
     return { success: false, error: "Invalid QR code" };
@@ -96,7 +96,7 @@ export async function checkInManualAction(
 ): Promise<CheckInResult> {
   await connectToDatabase();
   const checkedInById = await requireCheckinAccess(eventId);
-  if (!checkedInById) return { success: false, error: "You can't check people in for this event." };
+  if (!checkedInById) return { success: false, error: "You can't check people in for this event. If you were signed out, sign in again." };
   if (!mongoose.Types.ObjectId.isValid(participantUserId)) return { success: false, error: "Participant not found" };
 
   const participant = await User.findById(participantUserId).select("email").lean<IUser>();

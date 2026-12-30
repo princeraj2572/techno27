@@ -39,6 +39,7 @@ export interface IUser extends Document {
   accommodationNeeded?: boolean;
   // EVENT_MANAGER only: a faculty login (same access as the student manager, separate account)
   isFaculty?: boolean;
+  sessions?: string[]; // ids of the places signed in right now, oldest first (see MAX_SESSIONS)
   // legacy compat (derived from role)
   isOutsider?: boolean;
   isAdmin?: boolean;
@@ -88,6 +89,7 @@ const userSchema = new Schema<IUser>(
     accommodationNeeded: { type: Boolean, required: false },
     // EVENT_MANAGER
     isFaculty: { type: Boolean, required: false },
+    sessions: { type: [String], default: undefined, select: false },
     // legacy
     isOutsider: { type: Boolean, default: false },
     isAdmin: { type: Boolean, default: false },

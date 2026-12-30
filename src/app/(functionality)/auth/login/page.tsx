@@ -27,6 +27,7 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const registered = searchParams.get("registered") === "1";
+  const ended = searchParams.get("ended") === "1";
   const [serverError, setServerError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [entering, setEntering] = useState(false); // signed in, waiting for the next page to load
@@ -67,6 +68,12 @@ function LoginForm() {
             <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0e5b57]" />
             <p className="text-sm font-bold">Account created — sign in to continue.</p>
           </div>
+        )}
+
+        {ended && (
+          <p role="status" className="mb-3 border-2 bg-[#fde9a8] px-3 py-2 text-sm font-bold" style={{ borderColor: INK }}>
+            You&apos;ve been signed out. Event manager and faculty logins work in 2 places at a time, and a new sign-in ends the oldest one.
+          </p>
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
