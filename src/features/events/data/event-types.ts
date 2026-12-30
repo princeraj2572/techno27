@@ -29,6 +29,7 @@ export interface EventData {
   fee: string;
   prize: string;
   rules: string[];
+  rulebook?: string; // full rulebook PDF in /public, e.g. "/rulebooks/drobotics-2027.pdf"; shown as a button under the rules
   contact: Coordinator; // main event coordinator
   moreContacts?: Coordinator[]; // optional extra coordinators, shown beside the main one
   subEvents: string[]; // competitions inside the event (can be empty)

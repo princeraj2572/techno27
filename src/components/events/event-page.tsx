@@ -7,7 +7,7 @@ import { EVENT_TADKA } from "./event-tadka";
 import { EVENT_FORMAT, LineupBlock, RulesBlock } from "./event-format";
 import { EventPhotos } from "./event-photos";
 import { hasStar, HeroStar, JoinStar } from "./event-star";
-import { ArrowLeft, ArrowRight, CalendarDays, Clock, MapPin, Trophy, Users, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Clock, FileText, MapPin, Trophy, Users, Wallet } from "lucide-react";
 import { getEventRegistrationCountsAction } from "@/features/events/event-actions";
 import { ALL_EVENTS } from "@/features/events/data/all-events";
 import type { EventData } from "@/features/events/data/event-types";
@@ -155,6 +155,11 @@ export async function EventPage({ event }: { event: EventData }) {
             <div>
               <h2 className={`mb-4 text-3xl sm:text-4xl ${serif.className}`}>{format.rulesTitle}</h2>
               <RulesBlock kind={format.rules} rules={event.rules} t={t} />
+              {event.rulebook && (
+                <a href={event.rulebook} target="_blank" rel="noopener" className="mt-6 inline-flex items-center gap-2 px-5 py-3 text-base font-bold uppercase tracking-wider transition hover:-translate-y-0.5" style={pill}>
+                  <FileText aria-hidden className="h-5 w-5 shrink-0" /> Full rulebook (PDF)
+                </a>
+              )}
             </div>
           </div>
 

@@ -20,11 +20,12 @@ export const robovation: EventData = {
   rules: [
     "Teams of up to 4 (one or more institutes), each with a college ID. One robot per team per event.",
     "Report to the event area 30 minutes before your slot. Bring your own robot, controller, batteries and a spare battery.",
-    "Ground robots: fit a 30×30×20 cm box, up to 3 kg, 12 V DC or less, sealed batteries. No ready-made commercial robots, LEGO kits, pneumatics, hydraulics or IC engines.",
+    "Ground robots: fit a 30×30×20 cm box, up to 3 kg, 12 V DC or less, sealed batteries. Robo War: up to 50×50×30 cm and 5 kg. Line Follower: up to 2 kg. No ready-made commercial robots, LEGO kits, pneumatics, hydraulics or IC engines.",
     "Technical inspection before each event, plus a 3-minute scored engineering interview.",
     "LiPo batteries are charged only at the organisers' table. No AC mains at the arena. One 2-minute technical time-out per match.",
     "Referees' and judges' decisions are final.",
   ],
+  rulebook: "/rulebooks/drobotics-2027.pdf",
   contact: { name: "Ayush Singh · Robo Soccer", phone: "+91 94373 14373" },
   moreContacts: [
     { name: "Piyush Singh · Robo Race", phone: "+91 73260 04388" },
