@@ -99,15 +99,15 @@ const ph = (d: string) => `+91 ${d.slice(0, 5)} ${d.slice(5)}`;
 // People with a photo: public/images/team/<slug>.jpg, cut out and sized to one face size in team/cut/<slug>.webp (570 x 732)
 const PHOTOS = new Set([
   "aaditya-soni", "anirudh-gautam", "anisha-sudhir-vikhar", "ankit-sahu", "ankita-verma",
-  "ansh-arpan-bagh", "arjun-tiwari", "aryan-mishra", "bhoomika-agrawal", "chandrashakar-jaiswal",
-  "elga-binu", "gaurav-tiwari", "jay-malakar", "khushal-bhoi", "kriti-kumari-gupta",
+  "ansh-arpan-bagh", "arjun-tiwari", "aryan-mishra", "ashutosh-sahu", "bhoomika-agrawal", "chandrashakar-jaiswal",
+  "elga-binu", "gaurav-tiwari", "jay-malakar", "khushal-bhoi", "kirti-kumari-gupta",
   "kshitij-chandrakar", "kumkum-pradhan", "kunal-yadav", "lalit-kumar", "lucky-jha", "manish-jha",
   "manya-agrawal", "mukul-deshmukh", "niharika-sahu", "nimmi-kumari", "parinita-behra",
-  "pavneet-kaur", "pradeep-rathore", "pranjal-kumar-sinha", "pratham-panchal", "priya-kumari",
+  "pavneet-kaur", "pradeep-rathore", "pranav-sinha", "pranjal-kumar-sinha", "pratham-panchal", "priya-kumari",
   "priyanka-kumari", "priyanshu-dash", "rambha-shukla", "richa-rani", "ridhima-sharma",
   "rinesh-mohanty", "rohani-kumari", "sakshi-agrawal", "sakshi-sinha", "sameer-patel",
-  "saurabh-sukhla", "shishir-santosh-mishra", "shnaya-thakur", "shristi-behra", "shristy-choudhary",
-  "shriti-ekka", "shruti-kharre", "shurti-mandol", "sunil-kumar-paital", "suraj-das",
+  "saurabh-sukhla", "shishir-santosh-mishra", "saniya-thakur", "sristi-behra", "shristy-choudhary",
+  "shristi-ekka", "shruti-kharre", "shruti-mondal", "sneha-kumari", "sunil-kumar-paital", "suraj-das",
   "tusarika-singh", "vaishnavi-singh", "vanshika-gupta", "vedant-sharma", "yash-chaturvedi",
   "yuvraj-agrawal", "yuvraj-singh",
 ]);
@@ -123,17 +123,17 @@ export const DEPARTMENTS: Department[] = [
     team("Samarth Shadangi", "8803529573"),
   ] },
   { name: "Registration & Reception", coConvenerSlots: ["Nimmi Kumari","Khushal Bhoi"], people: [
-    conv("Sakshi Sinha", "7846997617"), conv("Shnaya Thakur", "9343489230"), conv("Pavneet Kaur", "9302764946"), conv("Elga Binu", "7846865321"),
+    conv("Sakshi Sinha", "7846997617"), conv("Saniya Thakur", "9343489230"), conv("Pavneet Kaur", "9302764946"), conv("Elga Binu", "7846865321"),
     team("Khushal Bhoi", "6261735415"), team("Kumkum Pradhan", "8839939115"), team("Ankit Sahu", "9098700801"), team("Shourya Pratap Singh", "9329232221"),
-    team("Nimmi Kumari", "9546924923"), team("Garima Sahu", "7880212481"), team("Shurti Mandol", "9926367827"),
+    team("Nimmi Kumari", "9546924923"), team("Garima Sahu", "7880212481"), team("Shruti Mondal", "9926367827"),
   ] },
-  { name: "Certificate & Prize", coConvenerSlots: ["Shriti Ekka", "Kriti Kumari Gupta"], people: [
-    conv("Manya Agrawal", "7999235549"), conv("Leekesh Rana", "7477088432"), conv("Niharika Sahu", "9244495076"),
-    team("Ridhima Sharma", "8910331540"), team("Kriti Kumari Gupta", "8839983255"), team("Shriti Ekka", "7024373471"),
+  { name: "Certificate & Prize", coConvenerSlots: ["Shristi Ekka", "Kirti Kumari Gupta"], people: [
+    conv("Manya Agrawal", "7999235549"), conv("Leekesh Rana", "7477088432"), conv("Niharika Sahu", "9244595076"),
+    team("Ridhima Sharma", "8910331540"), team("Kirti Kumari Gupta", "8839983255"), team("Shristi Ekka", "7024373471"),
   ] },
-  { name: "Transportation", coConvenerSlots: ["Yash Chaturvedi", "Shristi Behra"], people: [
+  { name: "Transportation", coConvenerSlots: ["Yash Chaturvedi", "Sristi Behra"], people: [
     conv("Mayanak Sharma", "7024189586"), conv("Ansh Arpan Bagh", "7828374135"), conv("Suraj Das", "7974639663"), conv("Vedant Sharma", "7024448682"),
-    team("Yash Chaturvedi", "9439969703"), team("Sameer Patel", "9770696621"), team("Chandrashakar Jaiswal", "9302030396"), team("Shristi Behra", "6264871831"),
+    team("Yash Chaturvedi", "9439969703"), team("Sameer Patel", "9770696621"), team("Chandrashakar Jaiswal", "9302030396"), team("Sristi Behra", "6264871831"),
   ] },
   { name: "Accommodation", coConvenerSlots: ["Rohani Kumari", "Lalit Kumar"], people: [
     conv("Chandan Yadav", "9348745508"), conv("Pradeep Rathore", "6265958049"), conv("Richa Rani", "9304994394"),
@@ -149,14 +149,14 @@ export const DEPARTMENTS: Department[] = [
   ] },
   { name: "Venue Preparation", coConvenerSlots: ["Arjun Tiwari", "Vaishnavi Singh"], people: [
     conv("Shishir Santosh Mishra", "7223869251"), conv("Anisha Sudhir Vikhar", "9571305506"), conv("Priya Kumari", "9234531358"),
-    team("Arjun Tiwari", "7974650487"), team("Yuvraj Agrawal", "9926324840"), team("Gaurav Tiwari", "789886970"), team("Vaishnavi Singh", "8092592475"),
+    team("Arjun Tiwari", "7974650487"), team("Yuvraj Agrawal", "9926324840"), team("Gaurav Tiwari", "7898862970"), team("Vaishnavi Singh", "8092592475"),
   ] },
   { name: "Website Maintenance", coConvenerSlots: ["Anirudh Gautam", "Ritesh Yadav"], people: [
     conv("Prince Raj", "7970834551"), conv("Aryan Mishra", "7205993715"), conv("Shristy Choudhary", "9343142449"),
     team("Anirudh Gautam", "6260225774"), team("Ritesh Yadav", "8144603832"),
   ] },
   { name: "Stationery & Logistics", coConvenerSlots: ["Kunal Yadav", "Shivangi Kumari"], people: [
-    conv("Mahendra Kumar Shini", "8658499974"), conv("Bhoomika Agrawal", "7580827172"), conv("Jay Malakar", "7772999883"),
+    conv("Mahendra Saini", "8658499974"), conv("Bhoomika Agrawal", "7580827172"), conv("Jay Malakar", "7772999883"),
     team("Kunal Yadav", "6266681974"), team("Shivangi Kumari", "6200085381"),
   ] },
   { name: "Stage, Light, Sound & Stall", coConvenerSlots: ["Mukul Deshmukh"], people: [
@@ -166,7 +166,7 @@ export const DEPARTMENTS: Department[] = [
   { name: "Sponsorship", people: [], coConvenerSlots: [] },
   { name: "Design, Print & Media", coConvenerSlots: ["Tusarika Singh", "Bhupati Sinha"], people: [
     conv("Ashutosh Sahu", "9776565942"), conv("Shristi Sahu", "7028856915"),
-    team("Tusarika Singh", "8797978792"), team("Bhupati Sinha", "799141191"), team("Rinesh Mohanty", "9907708949"), team("Sunil Kumar Paital", "7991050855"),
+    team("Tusarika Singh", "8797978792"), team("Bhupati Sinha", "7999141191"), team("Rinesh Mohanty", "9907708949"), team("Sunil Kumar Paital", "7991050855"),
   ] },
   { name: "Discipline", coConvenerSlots: ["Aryan Yadav", "Yuvraj Singh"], people: [
     conv("Manish Jha", "9993278810"), conv("Sneha Kumari", "9117803303"), team("Aryan Yadav", "7389269693"), team("Yuvraj Singh", "8319937677"),
