@@ -156,7 +156,7 @@ export default function JunoonPage() {
           <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:grid-cols-2 sm:gap-8 sm:px-8 lg:gap-14 lg:px-14">
             {CONVENERS.map((c) => (
               <figure key={c.name} className="flex flex-col items-start gap-5">
-                <Image src={c.src} alt={c.alt} width={960} height={1200} sizes="(min-width: 640px) 18rem, 16rem" className="h-auto w-full max-w-[16rem] sm:max-w-[18rem]" />
+                <Image src={c.src} alt={c.alt} width={960} height={1200} sizes="(min-width: 640px) 18rem, 16rem" className="h-auto w-full max-w-[18rem] border-[6px] border-double border-[#f3a6ff] bg-[#2c0a55] p-2.5 shadow-[0_0_48px_rgba(165,38,184,0.55)] sm:max-w-[20rem]" />
                 <figcaption>
                   <h2 className={`text-[12vw] leading-[0.9] tracking-[-0.02em] sm:text-[min(6vw,4.5rem)] ${ballad.className}`}>{c.name}</h2>
                   <p className="mt-3 text-xl font-semibold text-[#f3a6ff] sm:text-2xl">Convener, Junoon &apos;27</p>
