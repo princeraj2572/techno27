@@ -82,7 +82,7 @@ export default async function AdminEventManagersPage({
             </div>
           ) : (
             <ul className="divide-y divide-black/10">
-              {managers.map((m: { _id: string; fullName: string; email: string; assignments: { eventNames: string[]; festNames: string[] }[] }) => {
+              {managers.map((m: { _id: string; fullName: string; email: string; isFaculty?: boolean; assignments: { eventNames: string[]; festNames: string[] }[] }) => {
                 const names = m.assignments.flatMap((a) => a.eventNames);
                 const fests = [...new Set(m.assignments.flatMap((a) => a.festNames))];
                 const active = names.length > 0;
@@ -92,7 +92,7 @@ export default async function AdminEventManagersPage({
                       {(fests[0] ?? m.fullName)[0]?.toUpperCase()}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-bold text-[#1c1812]">{fests.length ? fests.join(", ") : m.fullName}</p>
+                      <p className="truncate font-bold text-[#1c1812]">{fests.length ? `${fests.join(", ")}${m.isFaculty ? " (faculty)" : ""}` : m.fullName}</p>
                       <p className="truncate text-xs text-black/60">{m.email}</p>
                       {names.length > 1 && <p className="mt-0.5 text-xs text-black/60">{names.length} competitions</p>}
                     </div>

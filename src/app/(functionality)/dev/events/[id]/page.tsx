@@ -9,10 +9,11 @@ export default async function DevEventDetailPage({ params }: { params: Promise<{
   const user = await getUser();
   if (!user || user.role !== "DEV_ADMIN") redirect("/dashboard");
   const { id } = await params;
-  const [event, em] = await Promise.all([
+  const [event, em, faculty] = await Promise.all([
     getEventByIdAction(id).catch(() => null),
     getEventManagerForEvent(id).catch(() => null),
+    getEventManagerForEvent(id, true).catch(() => null),
   ]);
   if (!event) notFound();
-  return <EventDetailClient initialEvent={event} initialEm={em as EMData | null} />;
+  return <EventDetailClient initialEvent={event} initialEm={em as EMData | null} initialFaculty={faculty as EMData | null} />;
 }

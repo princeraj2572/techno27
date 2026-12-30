@@ -30,7 +30,7 @@ export async function loadDevOverview(area: "dev" | "admin" = "dev") {
   const [events, teamCounts, assignments, pendingTx, oldestTx, openHelp, oldestHelp, signupsToday] = await Promise.all([
     Event.find().select("name status mainEvent maxParticipants teamSize").lean<{ _id: Types.ObjectId; name: string; status: string; mainEvent?: string; maxParticipants?: number; teamSize?: number }[]>(),
     Team.aggregate<{ _id: Types.ObjectId; n: number }>([{ $group: { _id: "$event", n: { $sum: 1 } } }]),
-    ManagementAssignment.find({ isActive: true }).select("eventIds").lean<{ eventIds: Types.ObjectId[] }[]>(),
+    ManagementAssignment.find({ isActive: true }).select("eventIds userId").populate("userId", "isFaculty").lean<{ eventIds: Types.ObjectId[]; userId: { isFaculty?: boolean } | null }[]>(),
     Transaction.countDocuments({ acknowledgementByAdmin: false }),
     Transaction.findOne({ acknowledgementByAdmin: false }).sort({ createdAt: 1 }).select("createdAt").lean<{ createdAt: Date }>(),
     HelpQuery.countDocuments({ status: "OPEN" }),
@@ -39,7 +39,7 @@ export async function loadDevOverview(area: "dev" | "admin" = "dev") {
   ]);
 
   const registered = new Map(teamCounts.map((t) => [String(t._id), t.n]));
-  const managed = new Set(assignments.flatMap((a) => a.eventIds.map(String)));
+  const managed = new Set(assignments.filter((a) => !a.userId?.isFaculty).flatMap((a) => a.eventIds.map(String)));
 
   // one row per fest, in website order; a fest's status is shared by its events, or "MIXED"
   const byFest = new Map<string, BoardEvent[]>();

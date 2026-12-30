@@ -24,7 +24,7 @@ interface EventData {
 export type EMData = { userId: string; fullName: string; email: string; password: string };
 
 // The page loads the event on the server and passes it in, so there's no loading flash.
-export default function EventDetailClient({ initialEvent, initialEm }: { initialEvent: EventData; initialEm: EMData | null }) {
+export default function EventDetailClient({ initialEvent, initialEm, initialFaculty }: { initialEvent: EventData; initialEm: EMData | null; initialFaculty: EMData | null }) {
   const [event, setEvent] = useState<EventData>(initialEvent);
   const eventId = initialEvent._id;
   const [actionLoading, setActionLoading] = useState("");
@@ -35,32 +35,6 @@ export default function EventDetailClient({ initialEvent, initialEm }: { initial
     prizeMoney: initialEvent.prizeMoney ?? 0,
     maxParticipants: initialEvent.maxParticipants ?? 0,
   });
-
-  // Event Manager
-  const [emData, setEmData] = useState<EMData | null>(initialEm);
-  const [emGenerating, setEmGenerating] = useState(false);
-  const [copied, setCopied] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
-
-  const handleGenerateEM = async () => {
-    setEmGenerating(true);
-    try {
-      const result = await generateEventManagerAction(eventId);
-      setEmData(result);
-      notify.success("Manager account ready", `${result.email} can sign in now.`);
-    } catch (e) {
-      notify.error("Couldn't create the manager account", reason(e, "Try again."));
-    } finally {
-      setEmGenerating(false);
-    }
-  };
-
-  const copyText = (text: string, key: string) => {
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(key);
-      setTimeout(() => setCopied(null), 2000);
-    });
-  };
 
   // every status change asks for the dev admin's password (StatusPasswordDialog); the server checks it
   const [pendingStatus, setPendingStatus] = useState<string | null>(null);
@@ -207,74 +181,106 @@ export default function EventDetailClient({ initialEvent, initialEm }: { initial
           )}
         </div>
 
-        {/* Event Manager credentials */}
-        <div className="bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] rounded-2xl px-5 py-5">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <UserCog className="h-4 w-4 text-[#0f6b63]" />
-              <p className="text-xs font-semibold text-[#1c1812]/65">Event Manager account</p>
-            </div>
-            {emData && (
-              <Link href={`/event-manager/${eventId}/participants`} className="text-xs text-[#0f6b63] hover:text-[#0f6b63] font-medium tap-target">
-                View participants
-              </Link>
-            )}
-          </div>
-
-          {emData ? (
-            <div className="space-y-2">
-              {[
-                { label: "Email", value: emData.email, key: "email" },
-                { label: "Password", value: emData.password, key: "pass" },
-              ].map(({ label, value, key }) => (
-                <div key={key} className="flex items-center gap-3 bg-[#f6efdf] rounded-xl px-3 py-2">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[10px] text-[#1c1812]/65 font-medium">{label}</p>
-                    <code className="text-xs font-mono text-[#1c1812] break-all">{key === "pass" && !showPassword ? "••••••••" : value}</code>
-                  </div>
-                  {key === "pass" && (
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                      aria-pressed={showPassword}
-                      className="shrink-0 text-[#1c1812]/65 transition-colors hover:text-[#0f6b63]"
-                    >
-                      {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                    </button>
-                  )}
-                  <button
-                    onClick={() => copyText(value, key)}
-                    className="shrink-0 text-[#1c1812]/65 hover:text-[#0f6b63] transition-colors"
-                  >
-                    {copied === key
-                      ? <Check className="h-3.5 w-3.5 text-[#0f6b63]" />
-                      : <Copy className="h-3.5 w-3.5" />}
-                  </button>
-                </div>
-              ))}
-              <p className="text-[10px] text-[#1c1812]/65 mt-1">
-                Share these credentials with the event manager. They can log in at{" "}
-                <code className="font-mono">/auth/login</code>.
-              </p>
-            </div>
-          ) : (
-            <div className="text-center py-4">
-              <p className="text-xs text-[#1c1812]/65 mb-3">No event manager assigned yet.</p>
-              <button
-                onClick={handleGenerateEM}
-                disabled={emGenerating}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border-2 border-[#1c1812] shadow-[0_2px_0_#1c1812] bg-[#0f6b63] hover:bg-[#0b4f49] disabled:opacity-50 text-white text-xs font-bold transition-colors"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${emGenerating ? "animate-spin" : ""}`} />
-                {emGenerating ? "Generating..." : "Generate Event Manager ID"}
-              </button>
-            </div>
-          )}
-        </div>
-
+        <AccountCard eventId={eventId} initial={initialEm} />
+        <AccountCard eventId={eventId} initial={initialFaculty} faculty />
 
       </div>
+    </div>
+  );
+}
+
+/** The event's manager or faculty login: shows the credentials, or a button to create them. */
+function AccountCard({ eventId, initial, faculty = false }: { eventId: string; initial: EMData | null; faculty?: boolean }) {
+  const title = faculty ? "Faculty" : "Event Manager";
+  const [emData, setEmData] = useState<EMData | null>(initial);
+  const [emGenerating, setEmGenerating] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+
+  const handleGenerateEM = async () => {
+    setEmGenerating(true);
+    try {
+      const result = await generateEventManagerAction(eventId, faculty);
+      setEmData(result);
+      notify.success(`${faculty ? "Faculty" : "Manager"} account ready`, `${result.email} can sign in now.`);
+    } catch (e) {
+      notify.error(`Couldn't create the ${faculty ? "faculty" : "manager"} account`, reason(e, "Try again."));
+    } finally {
+      setEmGenerating(false);
+    }
+  };
+
+  const copyText = (text: string, key: string) => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(key);
+      setTimeout(() => setCopied(null), 2000);
+    });
+  };
+
+  return (
+    <div className="bg-white border-[3px] border-[#1c1812] shadow-[0_4px_0_#1c1812] rounded-2xl px-5 py-5">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <UserCog className="h-4 w-4 text-[#0f6b63]" />
+          <p className="text-xs font-semibold text-[#1c1812]/65">{title} account</p>
+        </div>
+        {emData && (
+          <Link href={`/event-manager/${eventId}/participants`} className="text-xs text-[#0f6b63] hover:text-[#0f6b63] font-medium tap-target">
+            View participants
+          </Link>
+        )}
+      </div>
+
+      {emData ? (
+        <div className="space-y-2">
+          {[
+            { label: "Email", value: emData.email, key: "email" },
+            { label: "Password", value: emData.password, key: "pass" },
+          ].map(({ label, value, key }) => (
+            <div key={key} className="flex items-center gap-3 bg-[#f6efdf] rounded-xl px-3 py-2">
+              <div className="flex-1 min-w-0">
+                <p className="text-[10px] text-[#1c1812]/65 font-medium">{label}</p>
+                <code className="text-xs font-mono text-[#1c1812] break-all">{key === "pass" && !showPassword ? "••••••••" : value}</code>
+              </div>
+              {key === "pass" && (
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  className="shrink-0 text-[#1c1812]/65 transition-colors hover:text-[#0f6b63]"
+                >
+                  {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                </button>
+              )}
+              <button
+                onClick={() => copyText(value, key)}
+                className="shrink-0 text-[#1c1812]/65 hover:text-[#0f6b63] transition-colors"
+              >
+                {copied === key
+                  ? <Check className="h-3.5 w-3.5 text-[#0f6b63]" />
+                  : <Copy className="h-3.5 w-3.5" />}
+              </button>
+            </div>
+          ))}
+          <p className="text-[10px] text-[#1c1812]/65 mt-1">
+            Share these credentials with the {title.toLowerCase()}. They can log in at{" "}
+            <code className="font-mono">/auth/login</code>.
+          </p>
+        </div>
+      ) : (
+        <div className="text-center py-4">
+          <p className="text-xs text-[#1c1812]/65 mb-3">No {title.toLowerCase()} assigned yet.</p>
+          <button
+            onClick={handleGenerateEM}
+            disabled={emGenerating}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border-2 border-[#1c1812] shadow-[0_2px_0_#1c1812] bg-[#0f6b63] hover:bg-[#0b4f49] disabled:opacity-50 text-white text-xs font-bold transition-colors"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${emGenerating ? "animate-spin" : ""}`} />
+            {emGenerating ? "Generating..." : `Generate ${title} ID`}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

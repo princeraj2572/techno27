@@ -61,8 +61,9 @@ export default async function DevEventsPage({ searchParams }: { searchParams: Pr
             <TicketTitle className="mb-2 text-3xl leading-[1.1] break-words sm:text-5xl">Events</TicketTitle>
             <p className="text-xs text-[#1c1812]/65 mt-0.5">{filtered ? `${events.length} of ${all.length} events` : `${all.length} events in ${fests.length} fests`}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <GenerateAllEMButton />
+            <GenerateAllEMButton faculty />
             <Link
               href="/dev/seed"
               className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0f6b63] hover:text-[#0f6b63] border border-[#1c1812]/30 rounded-lg px-3 py-2"

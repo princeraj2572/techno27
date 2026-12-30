@@ -84,8 +84,9 @@ export async function getAssignmentForUser(userId: string) {
 }
 
 // ─── Auto-generate an EVENT_MANAGER account for an event ─────────────────
-// ─── EVENT_MANAGER accounts: one per fest event (main event) ─────────────
-// A manager gets every DB event of their fest event (e.g. all 7 Kalakriti competitions), nothing else.
+// ─── EVENT_MANAGER accounts: one manager and one faculty login per fest event (main event) ───
+// Each gets every DB event of their fest event (e.g. all 7 Kalakriti competitions), nothing else.
+// A faculty login is an EVENT_MANAGER with isFaculty set, so every access check applies to it as is.
 // Who is acting is read from the session, never from the client.
 
 async function requireDevAdmin() {
@@ -96,8 +97,22 @@ async function requireDevAdmin() {
 
 type EmCreds = { userId: string; fullName: string; email: string; password: string; alreadyExists: boolean };
 
-/** Ensure the fest event that `eventId` belongs to has a manager assigned to all of its events. */
-async function ensureFestManager(eventId: string, performerId: unknown): Promise<EmCreds & { fest: string; events: number }> {
+type EmUser = { _id: unknown; fullName: string; email: string; password: string; role: string; isFaculty?: boolean };
+
+/** The active manager (or faculty) assignment covering any of these events. */
+async function findAssignment(eventIds: unknown[], faculty: boolean) {
+  const assignments = await ManagementAssignment.find({ eventIds: { $in: eventIds }, isActive: true })
+    .populate("userId", "fullName email password role isFaculty")
+    .lean();
+  for (const a of assignments) {
+    const user = a.userId as unknown as EmUser | null;
+    if (user?.role === "EVENT_MANAGER" && Boolean(user.isFaculty) === faculty) return { _id: a._id, user };
+  }
+  return null;
+}
+
+/** Ensure the fest event that `eventId` belongs to has a manager (or faculty) login assigned to all of its events. */
+async function ensureFestManager(eventId: string, performerId: unknown, faculty: boolean): Promise<EmCreds & { fest: string; events: number }> {
   const event = await Event.findById(eventId).select("name mainEvent").lean<IEvent>();
   if (!event) throw new Error("Event not found");
   const fest = event.mainEvent || String(event._id);
@@ -107,28 +122,27 @@ async function ensureFestManager(eventId: string, performerId: unknown): Promise
   const festName = (event.mainEvent && getFestEvent(event.mainEvent)?.name) || (event.name as string);
 
   // Reuse an existing manager of any of these events and widen their access to the whole fest event.
-  const existing = await ManagementAssignment.findOne({ eventIds: { $in: siblings }, isActive: true })
-    .populate("userId", "fullName email password role")
-    .lean();
-  const u = existing?.userId as { _id: unknown; fullName: string; email: string; password: string; role: string } | undefined;
-  if (existing && u?.role === "EVENT_MANAGER") {
+  const existing = await findAssignment(siblings, faculty);
+  if (existing) {
+    const u = existing.user;
     await ManagementAssignment.updateOne({ _id: existing._id }, { $addToSet: { eventIds: { $each: siblings } } });
     return { userId: String(u._id), fullName: u.fullName, email: u.email, password: u.password, alreadyExists: true, fest, events: siblings.length };
   }
 
   const base = fest.replace(/[^a-z0-9-]/gi, "").toLowerCase().slice(0, 40) || "event";
-  // short login: first word of the event slug, e.g. techlab@trx.event
-  const short = base.split("-")[0] || "event";
+  // short login: first word of the event slug, e.g. techlab@trx.event, techlab-faculty@trx.event
+  const short = (base.split("-")[0] || "event") + (faculty ? "-faculty" : "");
   let email = `${short}@trx.event`;
   if (await User.exists({ email })) email = `${short}-${randomBytes(2).toString("hex")}@trx.event`;
   // shortcut: stored in plain text like every account here; move to hashing with the rest of auth
   const password = randomBytes(6).toString("base64url");
 
   const emUser = await User.create({
-    fullName: `${festName} Manager`,
+    fullName: `${festName} ${faculty ? "Faculty" : "Manager"}`,
     email,
     password,
     role: "EVENT_MANAGER",
+    isFaculty: faculty,
     mobileNumber: "0000000000",
     gender: "Other",
     emergencyContactName: "Admin",
@@ -144,30 +158,27 @@ async function ensureFestManager(eventId: string, performerId: unknown): Promise
   return { userId: String(emUser._id), fullName: emUser.fullName, email, password, alreadyExists: false, fest, events: siblings.length };
 }
 
-export async function generateEventManagerAction(eventId: string): Promise<EmCreds> {
+export async function generateEventManagerAction(eventId: string, faculty = false): Promise<EmCreds> {
   await connectToDatabase();
   const me = await requireDevAdmin();
-  const r = await ensureFestManager(eventId, me._id);
+  const r = await ensureFestManager(eventId, me._id, faculty);
   return JSON.parse(JSON.stringify({ userId: r.userId, fullName: r.fullName, email: r.email, password: r.password, alreadyExists: r.alreadyExists }));
 }
 
-// ─── Get the EVENT_MANAGER credentials for an event (DEV only) ────────────
+// ─── Get the manager (or faculty) credentials for an event (DEV only) ─────
 export async function getEventManagerForEvent(
   eventId: string,
+  faculty = false,
 ): Promise<{ userId: string; fullName: string; email: string; password: string } | null> {
   await connectToDatabase();
   await requireDevAdmin();
-  const assignment = await ManagementAssignment.findOne({ eventIds: eventId, isActive: true })
-    .populate("userId", "fullName email password role")
-    .lean();
-  if (!assignment) return null;
-  const u = assignment.userId as { _id: unknown; fullName: string; email: string; password: string; role: string };
-  if (!u || u.role !== "EVENT_MANAGER") return null;
+  const u = (await findAssignment([eventId], faculty))?.user;
+  if (!u) return null;
   return JSON.parse(JSON.stringify({ userId: String(u._id), fullName: u.fullName, email: u.email, password: u.password }));
 }
 
-// ─── One EVENT_MANAGER per fest event, covering all of its competitions ───
-export async function generateAllEventManagersAction() {
+// ─── One manager (or faculty) login per fest event, covering all of its competitions ───
+export async function generateAllEventManagersAction(faculty = false) {
   await connectToDatabase();
   const me = await requireDevAdmin();
   const events = await Event.find().select("_id name mainEvent").lean<IEvent[]>();
@@ -178,8 +189,8 @@ export async function generateAllEventManagersAction() {
   }
   const results: { eventId: string; name: string; status: string; email?: string; password?: string; events: number }[] = [];
   for (const eventId of firstOfFest.values()) {
-    const r = await ensureFestManager(eventId, me._id);
-    results.push({ eventId, name: r.fullName.replace(/ Manager$/, ""), status: r.alreadyExists ? "exists" : "created", email: r.email, password: r.password, events: r.events });
+    const r = await ensureFestManager(eventId, me._id, faculty);
+    results.push({ eventId, name: r.fullName.replace(/ (Manager|Faculty)$/, ""), status: r.alreadyExists ? "exists" : "created", email: r.email, password: r.password, events: r.events });
   }
   return JSON.parse(JSON.stringify(results));
 }
